@@ -1,0 +1,24 @@
+{
+  "operador": "Central Python (execução automatizada)",
+  "branch": "falha-01-certificado",
+  "commit": "7121e1b62197426afac61e51079519b673c2ed16",
+  "hipotese": "Inaplicável à conferência automática. Hipótese individual no caderno antes do ensaio.",
+  "correcao": "Nenhuma intervenção",
+  "reteste": "Cada nova execução gera outro registro.",
+  "evidencia": "Critérios, observações e comandos externos abaixo. Verificações internas usam a biblioteca padrão.",
+  "resultados": [
+    {
+      "controle": "9a",
+      "inicio": "2026-12-10T11:32:48-04:00",
+      "fim": "2026-12-10T11:32:48-04:00",
+      "criterio": "Checkpoint em main, ancestralidade e arquivos protegidos íntegros",
+      "estado": "APROVADO",
+      "observado": "main aponta para o checkpoint, ancestral de HEAD. Arquivos rastreados da aplicação, PKI e infraestrutura conferem.",
+      "comandos": [
+        "git rev-parse --verify 'refs/heads/main^{commit}'",
+        "git merge-base --is-ancestor 20dea3f0b63da0751126dd914e1223ad53cfed4a HEAD",
+        "git diff --quiet --no-ext-diff 20dea3f0b63da0751126dd914e1223ad53cfed4a -- app ca servidor compose.yaml compose.override.yaml"
+      ]
+    }
+  ]
+}

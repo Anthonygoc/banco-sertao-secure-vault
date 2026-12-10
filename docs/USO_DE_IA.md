@@ -77,3 +77,19 @@ Os arquivos da aplicação, templates, sessão, cofre, benchmark e testes foram 
 ### Auditoria de 10/12/2026
 
 Pedido resumido da equipe: revisar a implementação instalada, conferir benchmark e segredos, testar persistência e transporte, preparar checkpoint e roteiro. O Codex executou a auditoria técnica no Mac da equipe e redigiu a consolidação. O teste de “reinício” do instalador criava outra instância Flask no mesmo processo. A auditoria acrescentou o teste por HTTPS com reinício real. O roteiro antigo da etapa 5 dependia do HTML estático e do Compose anterior à integração. Foram atualizadas a verificação da página e a seleção dos serviços, com validação silenciosa da configuração para proteger os segredos. A decisão do professor sobre a incorporação do código de referência segue pendente.
+
+### Preparação da Falha 01
+
+A equipe solicitou a preparação isolada da comparação entre certificado vencido e SAN divergente a partir do checkpoint 20dea3f. O Codex preparou o script OpenSSL e o roteiro do caderno. A proposta inicial de acessar um nome diferente foi ajustada ao enunciado: emitir duas folhas de teste e manter fixo o nome solicitado. Hipóteses pessoais, evidências, conclusões e retestes dependem da execução pelos integrantes.
+
+### Central de testes de segurança
+
+Anthony e Letícia solicitaram um menu local para organizar as sete experiências, executar verificações defensivas e consolidar evidências sanitizadas. O Codex preparou a central em Python como ferramenta auxiliar local e executou a conferência automática identificada em `evidencias/falhas/automacao/`. A revisão distinguiu a folha do serviço principal em 8443 daquela do ensaio em 9443. A identificação atual de uma folha não estabelece qual certificado o Safari recebeu anteriormente. Os testes Flask usam dados sintéticos descartáveis. Hipóteses, conclusões pessoais e aceitação acadêmica do código continuam a cargo da dupla e do professor.
+
+### Documentação de entrega · 10/12/2026
+
+A equipe pediu a revisão das sete telas da central, do README, da matriz final do PDF e do roteiro presencial. O Codex preparou esses textos a partir do enunciado e dos registros existentes. A revisão corrigiu a descrição antiga da interface como estática e separou a recusa offline por CRL da medição de tempo online ainda pendente. A bateria defensiva de 15 critérios é a execução já registrada. A autoria das hipóteses e conclusões individuais e a decisão acadêmica sobre o código assistido permanecem em aberto.
+
+### Preparação da candidata local
+
+Pedido da equipe em 10/12/2026: selecionar documentação, central e evidências para integração ao checkpoint seguro. O Codex preparou a seleção e ajustou a consulta histórica da central para preservar o commit de origem das medições. A autorização da equipe para preparar um commit local é distinta da decisão do professor sobre incorporar o código assistido à entrega. A publicação no GitHub depende ainda da autorização final da equipe.

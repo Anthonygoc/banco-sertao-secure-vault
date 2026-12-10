@@ -1,0 +1,184 @@
+{
+  "operador": "Central Python (execução automatizada)",
+  "branch": "falha-01-certificado",
+  "commit": "7121e1b62197426afac61e51079519b673c2ed16",
+  "hipotese": "Inaplicável à conferência automática. Hipótese individual no caderno antes do ensaio.",
+  "correcao": "Nenhuma intervenção",
+  "reteste": "Cada nova execução gera outro registro.",
+  "evidencia": "Critérios, observações e comandos externos abaixo. Verificações internas usam a biblioteca padrão.",
+  "resultados": [
+    {
+      "controle": "1a",
+      "inicio": "2026-12-10T11:32:10-04:00",
+      "fim": "2026-12-10T11:32:10-04:00",
+      "criterio": "Cadeia, vigência, finalidade e SANs da folha pública do servidor",
+      "estado": "APROVADO",
+      "observado": "notBefore=Dec 10 03:27:31 2026 GMT\nnotAfter=Dec 10 03:27:31 2027 GMT",
+      "comandos": [
+        "/opt/homebrew/bin/openssl verify -x509_strict -CAfile ca/publica/raiz.crt -untrusted ca/publica/intermediaria.crt -purpose sslserver -verify_hostname app.banco-sertao.lab ca/publica/etapas-03-04/servidor.crt",
+        "/opt/homebrew/bin/openssl x509 -in ca/publica/etapas-03-04/servidor.crt -noout -ext subjectAltName",
+        "/opt/homebrew/bin/openssl x509 -in ca/publica/etapas-03-04/servidor.crt -noout -dates"
+      ]
+    },
+    {
+      "controle": "1b",
+      "inicio": "2026-12-10T11:32:10-04:00",
+      "fim": "2026-12-10T11:32:11-04:00",
+      "criterio": "Folha de 8443 autenticada e idêntica à folha pública",
+      "estado": "APROVADO",
+      "observado": "Folha de 8443 confirmada. SHA-256 be60a07f19d16c899baee02390404d47c889ceeee4f649dd3b66f5ef52d36eb3",
+      "comandos": []
+    },
+    {
+      "controle": "2a",
+      "inicio": "2026-12-10T11:32:11-04:00",
+      "fim": "2026-12-10T11:32:11-04:00",
+      "criterio": "Cadeia estrita e restrições de assinatura das CAs",
+      "estado": "APROVADO",
+      "observado": "Ambas assinam certificados e CRLs. A intermediária tem pathlen:0.",
+      "comandos": [
+        "/opt/homebrew/bin/openssl verify -x509_strict -CAfile ca/publica/raiz.crt -untrusted ca/publica/intermediaria.crt ca/publica/intermediaria.crt",
+        "/opt/homebrew/bin/openssl x509 -in ca/publica/raiz.crt -noout -ext basicConstraints,keyUsage",
+        "/opt/homebrew/bin/openssl x509 -in ca/publica/intermediaria.crt -noout -ext basicConstraints,keyUsage"
+      ]
+    },
+    {
+      "controle": "3a",
+      "inicio": "2026-12-10T11:32:11-04:00",
+      "fim": "2026-12-10T11:32:11-04:00",
+      "criterio": "Clientes vigentes aceitos e descartável recusado por revogação",
+      "estado": "APROVADO",
+      "observado": "Duas identidades aceitas offline. Descartável rejeitado com erro 23.",
+      "comandos": [
+        "/opt/homebrew/bin/openssl verify -x509_strict -CAfile ca/publica/raiz.crt -untrusted ca/publica/intermediaria.crt -CRLfile ca/publica/etapas-03-04/raiz.crl -CRLfile ca/publica/etapas-03-04/intermediaria.crl -crl_check_all -purpose sslclient ca/publica/etapas-03-04/anthony.crt",
+        "/opt/homebrew/bin/openssl verify -x509_strict -CAfile ca/publica/raiz.crt -untrusted ca/publica/intermediaria.crt -CRLfile ca/publica/etapas-03-04/raiz.crl -CRLfile ca/publica/etapas-03-04/intermediaria.crl -crl_check_all -purpose sslclient ca/publica/etapas-03-04/leticia.crt",
+        "/opt/homebrew/bin/openssl verify -x509_strict -CAfile ca/publica/raiz.crt -untrusted ca/publica/intermediaria.crt -CRLfile ca/publica/etapas-03-04/raiz.crl -CRLfile ca/publica/etapas-03-04/intermediaria.crl -crl_check_all -purpose sslclient ca/publica/etapas-03-04/descartavel.crt"
+      ]
+    },
+    {
+      "controle": "4a",
+      "inicio": "2026-12-10T11:32:11-04:00",
+      "fim": "2026-12-10T11:32:11-04:00",
+      "criterio": "Diretivas TLS do Nginx conforme a Ficha 03",
+      "estado": "APROVADO",
+      "observado": "Configuração do checkpoint com as duas curvas e as duas suítes da ficha.",
+      "comandos": [
+        "git diff --quiet --no-ext-diff 20dea3f0b63da0751126dd914e1223ad53cfed4a -- servidor/nginx/nginx.conf"
+      ]
+    },
+    {
+      "controle": "4b",
+      "inicio": "2026-12-10T11:32:11-04:00",
+      "fim": "2026-12-10T11:32:11-04:00",
+      "criterio": "Página HTTPS em TLS 1.3 com HSTS e /admin protegido",
+      "estado": "APROVADO",
+      "observado": "TLS 1.3 autenticado. Início 200 e /admin sem identidade 403, ambos com HSTS.",
+      "comandos": []
+    },
+    {
+      "controle": "4c",
+      "inicio": "2026-12-10T11:32:11-04:00",
+      "fim": "2026-12-10T11:32:11-04:00",
+      "criterio": "Recusa explícita do TLS 1.2 pelo servidor",
+      "estado": "APROVADO",
+      "observado": "Servidor respondeu com alerta de versão de protocolo.",
+      "comandos": [
+        "/opt/homebrew/bin/openssl s_client -connect 127.0.0.1:8443 -servername app.banco-sertao.lab -tls1_2 -brief"
+      ]
+    },
+    {
+      "controle": "5a",
+      "inicio": "2026-12-10T11:32:11-04:00",
+      "fim": "2026-12-10T11:32:11-04:00",
+      "criterio": "Perfil ativo igual à combinação medida mais próxima de 300 ms",
+      "estado": "APROVADO",
+      "observado": "12 combinações. Perfil 128 MiB, t=3, p=1. Medianas de hash e verificação 279.505 e 286.839 ms.",
+      "comandos": []
+    },
+    {
+      "controle": "5b",
+      "inicio": "2026-12-10T11:32:11-04:00",
+      "fim": "2026-12-10T11:32:17-04:00",
+      "criterio": "Cadastro, login e salts individuais na suíte Flask",
+      "estado": "APROVADO",
+      "observado": "As asserções correspondentes passaram no banco descartável.",
+      "comandos": [
+        "git diff --quiet --no-ext-diff 20dea3f0b63da0751126dd914e1223ad53cfed4a -- app",
+        "git ls-files --others --exclude-standard -- app",
+        "docker --host unix:///Users/anthony/.docker/run/docker.sock run --rm --pull=never --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev --mount type=bind,src=/Users/anthony/Documents/banco-sertao-secure-vault/app,dst=/app,readonly --entrypoint python banco-sertao-secure-vault-app:latest -B /app/smoke_test.py"
+      ]
+    },
+    {
+      "controle": "6a",
+      "inicio": "2026-12-10T11:32:17-04:00",
+      "fim": "2026-12-10T11:32:17-04:00",
+      "criterio": "Fonte do cofre auditado preservada (DEK, nonces e envelope)",
+      "estado": "APROVADO",
+      "observado": "app/services/cofre.py idêntico à implementação revisada em docs/AUDITORIA.md.",
+      "comandos": [
+        "git diff --quiet --no-ext-diff 20dea3f0b63da0751126dd914e1223ad53cfed4a -- app/services/cofre.py"
+      ]
+    },
+    {
+      "controle": "6b",
+      "inicio": "2026-12-10T11:32:17-04:00",
+      "fim": "2026-12-10T11:32:17-04:00",
+      "criterio": "Integridade, nonces da amostra e isolamento entre usuários na suíte",
+      "estado": "APROVADO",
+      "observado": "As asserções correspondentes passaram no banco descartável.",
+      "comandos": [
+        "git diff --quiet --no-ext-diff 20dea3f0b63da0751126dd914e1223ad53cfed4a -- app",
+        "git ls-files --others --exclude-standard -- app",
+        "docker --host unix:///Users/anthony/.docker/run/docker.sock run --rm --pull=never --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev --mount type=bind,src=/Users/anthony/Documents/banco-sertao-secure-vault/app,dst=/app,readonly --entrypoint python banco-sertao-secure-vault-app:latest -B /app/smoke_test.py"
+      ]
+    },
+    {
+      "controle": "7a",
+      "inicio": "2026-12-10T11:32:17-04:00",
+      "fim": "2026-12-10T11:32:17-04:00",
+      "criterio": "Fonte auditada de HMAC-SHA-256 e comparação constante preservada",
+      "estado": "APROVADO",
+      "observado": "app/services/sessao.py idêntico à implementação revisada em docs/AUDITORIA.md.",
+      "comandos": [
+        "git diff --quiet --no-ext-diff 20dea3f0b63da0751126dd914e1223ad53cfed4a -- app/services/sessao.py"
+      ]
+    },
+    {
+      "controle": "7b",
+      "inicio": "2026-12-10T11:32:17-04:00",
+      "fim": "2026-12-10T11:32:17-04:00",
+      "criterio": "Atributos de cookie, autenticação, expiração e logout na suíte",
+      "estado": "APROVADO",
+      "observado": "As asserções correspondentes passaram no banco descartável.",
+      "comandos": [
+        "git diff --quiet --no-ext-diff 20dea3f0b63da0751126dd914e1223ad53cfed4a -- app",
+        "git ls-files --others --exclude-standard -- app",
+        "docker --host unix:///Users/anthony/.docker/run/docker.sock run --rm --pull=never --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev --mount type=bind,src=/Users/anthony/Documents/banco-sertao-secure-vault/app,dst=/app,readonly --entrypoint python banco-sertao-secure-vault-app:latest -B /app/smoke_test.py"
+      ]
+    },
+    {
+      "controle": "8a",
+      "inicio": "2026-12-10T11:32:17-04:00",
+      "fim": "2026-12-10T11:32:17-04:00",
+      "criterio": "Serviços locais app e nginx em execução",
+      "estado": "APROVADO",
+      "observado": "app e nginx em execução.",
+      "comandos": [
+        "docker --host unix:///Users/anthony/.docker/run/docker.sock ps -a --filter label=com.docker.compose.project=banco-sertao-secure-vault --format '{{.Label \"com.docker.compose.service\"}} {{.State}} {{.Status}}'"
+      ]
+    },
+    {
+      "controle": "9a",
+      "inicio": "2026-12-10T11:32:17-04:00",
+      "fim": "2026-12-10T11:32:17-04:00",
+      "criterio": "Checkpoint em main, ancestralidade e arquivos protegidos íntegros",
+      "estado": "APROVADO",
+      "observado": "main aponta para o checkpoint, ancestral de HEAD. Arquivos rastreados da aplicação, PKI e infraestrutura conferem.",
+      "comandos": [
+        "git rev-parse --verify 'refs/heads/main^{commit}'",
+        "git merge-base --is-ancestor 20dea3f0b63da0751126dd914e1223ad53cfed4a HEAD",
+        "git diff --quiet --no-ext-diff 20dea3f0b63da0751126dd914e1223ad53cfed4a -- app ca servidor compose.yaml compose.override.yaml"
+      ]
+    }
+  ]
+}

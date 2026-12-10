@@ -57,3 +57,7 @@
 ## 8. Reteste
 
 *(Registrar comandos e resultados confirmando que `curl`, navegador e `s_client` voltaram a validar corretamente.)*
+
+## Evidência disponível na candidata
+
+A equipe relatou rejeição da folha expirada por curl e OpenSSL e alerta no Safari. A central identificou a folha vencida em 9443 em uma conexão de 10/12/2026 às 11h33. Falta correlacionar a folha vista pelo Safari com o reteste, completar a comparação de SAN e registrar as rodadas individuais. O procedimento experimental fica na branch local `falha-01-certificado`, commit `7121e1b`. [Observação automatizada](../evidencias/falhas/observacoes/20261210T113306016308.md)

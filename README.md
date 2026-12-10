@@ -1,112 +1,109 @@
 # Banco Sertão — Secure Vault
 
-> Aplicação integrada em operação. [Resultados da auditoria, ressalvas e verificações pessoais](docs/AUDITORIA.md)
+**IFMT · Engenharia da Computação · Projeto de Segurança de Dados**
 
-## Identificação
+Anthony e Letícia · Ficha 03 · Entrega prevista em 10/12/2026 às 18h
 
-- **Projeto acadêmico:** Servidor Web Seguro e Laboratório de Falhas Controladas
-- **Curso:** Engenharia da Computação
-- **Aplicação:** Banco Sertão — Secure Vault
-- **Equipe:** Anthony e Letícia
-- **Ficha de configuração:** Ficha 03
-- **Prazo de entrega:** 10/12/2026, às 18h
+O Banco Sertão é um cofre de arquivos sintéticos. O titular entra com sua conta para enviar e baixar documentos. O administrador usa um certificado pessoal para acessar uma área separada. O projeto permite demonstrar no laboratório o que acontece quando uma dessas proteções falha.
 
----
+**Situação em 10/12/2026.** A candidata deriva diretamente do checkpoint seguro `20dea3f`. A preparação experimental permanece na branch `falha-01-certificado`. A central registrou **15/15 controles defensivos aprovados** na branch de ensaio, commit `7121e1b`. A Falha 01 tem evidência parcial. As Falhas 02–07 e os registros individuais permanecem pendentes. [Relatório final por requisito](docs/RELATORIO_FINAL.md) · [Roteiro presencial](docs/apresentacao/DEMONSTRACAO.md)
 
-## Objetivo Acadêmico
+## Arquitetura e identidade
 
-Construir um servidor web HTTPS (exclusivamente TLS 1.3) apoiado por infraestrutura de chaves públicas (PKI) própria — CA raiz e CA intermediária com publicação de CRL e autenticação mútua (mTLS) na área administrativa — integrado a uma aplicação web de cofre seguro de arquivos com autenticação resistente a força bruta (Argon2id), proteção de sessão (cookies seguros com HMAC-SHA-256) e criptografia autenticada de dados em repouso (AEAD). Em seguida, provocar e analisar sete falhas controladas de segurança para compreender como cada proteção atua, como é detectada e como deve ser corrigida.
-
----
-
-## Descrição da Aplicação Proposta
-
-O **Banco Sertão — Secure Vault** será um cofre seguro de arquivos com identidade visual profissional inspirada em sistemas bancários (paleta sóbria em azul-marinho, branco e tons neutros, interface integralmente em português e dados 100% sintéticos). A aplicação permitirá cadastro/autenticação de usuários, sessão autenticada, envio e download cifrado de arquivos e acesso administrativo protegido por certificado de cliente (mTLS).
-
-A interface atual é estática. Login, sessão e armazenamento cifrado pertencem às etapas seguintes.
-
----
-
-## Configuração Obrigatória — Ficha 03
-
-| Item | Parâmetro da Ficha 03 |
-| :--- | :--- |
-| **Domínio principal** | `app.banco-sertao.lab` |
-| **SANs no certificado** | `app.banco-sertao.lab`; `*.app.banco-sertao.lab` (wildcard) |
-| **Validade dos certificados** | Raiz: 20 anos · Intermediária: 10 anos · Servidor: 1 ano · Cliente: 90 dias |
-| **Algoritmo das CAs** | ECDSA P-384 |
-| **Algoritmo do servidor e cliente** | ECDSA P-384 |
-| **Versão de TLS permitida** | Somente TLS 1.3 |
-| **Curvas TLS** | `secp256r1`, `secp384r1` |
-| **Suítes TLS** | `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384` |
-| **Meta de tempo do Argon2id** | `~300 ms` (no hardware da equipe) |
-| **Memória do Argon2id** | `32–256 MiB` |
-| **Paralelismo do Argon2id** | `1 thread` |
-
----
-
-## Tecnologias Previstas
-
-- **Orquestração:** Docker Compose
-- **Servidor HTTPS / Proxy reverso:** Nginx
-- **Backend:** Python + Flask
-- **Frontend:** HTML + CSS
-- **Banco de dados:** SQLite
-- **PKI / Certificados / CRL:** OpenSSL
-- **Hash de senhas:** Argon2id
-- **Sessão:** Cookies seguros + HMAC-SHA-256
-- **Criptografia de arquivos:** AES-GCM (AEAD) com DEK por arquivo e KEK externa
-- **Auditoria e captura de tráfego:** `testssl.sh` e Wireshark
-
----
-
-## Estrutura do Repositório
-
-```text
-banco-sertao-secure-vault/
-├── referencias/       # Enunciado oficial do projeto (PDF)
-├── ca/                # Configurações e templates da CA (sem chaves privadas versionadas)
-├── servidor/          # Configurações do Nginx e proxy reverso
-├── app/               # Código-fonte previsto da aplicação Flask, templates e estáticos
-├── caderno/           # Caderno de laboratório (Etapas 01–08 e Falhas 01–07)
-├── scripts/           # Scripts de apoio, benchmarks e verificação
-├── falhas/            # Experimentos isolados das 7 falhas controladas
-├── evidencias/        # Capturas, logs, benchmarks e resultados de testes revisados
-├── docs/              # Requisitos, status, matriz de conformidade, diagnóstico e uso de IA
-├── tests/             # Testes automatizados
-├── AGENTS.md          # Guia de desenvolvimento para o Codex
-├── README.md          # Este arquivo
-└── .gitignore         # Proteção contra versionamento de segredos e artefatos sensíveis
+```mermaid
+flowchart LR
+    U["Navegador do laboratório"] -->|"HTTPS em 8443"| N["Nginx · TLS 1.3 e HSTS"]
+    N -->|"rotas do cofre · rede interna"| F["Gunicorn e Flask"]
+    F -->|"usuários, sessões e arquivos cifrados"| D[("SQLite em volume local")]
+    N -->|"identidade mTLS validada"| A["Área administrativa"]
+    U -->|"HTTP em 8080"| R["CRLs públicas no Nginx"]
 ```
 
----
+```mermaid
+flowchart TD
+    R["CA raiz · 20 anos"] -->|"assina"| I["CA intermediária · 10 anos · pathLen 0"]
+    I --> S["Servidor · serverAuth · 1 ano"]
+    I --> C["Identidades pessoais · clientAuth · 90 dias"]
+    R --> LR["CRL da raiz"]
+    I --> LI["CRL da intermediária"]
+```
 
-## Arquitetura
+**Ficha 03.** As CAs e as folhas usam ECDSA P-384. O certificado identifica `app.banco-sertao.lab` e `*.app.banco-sertao.lab`. O nome explícito cobre o domínio principal e o wildcard cobre um nível abaixo dele. O servidor aceita TLS 1.3 com os grupos `secp256r1` e `secp384r1` e as suítes `TLS_AES_128_GCM_SHA256` e `TLS_AES_256_GCM_SHA384`. O Nginx verifica o certificado de cliente e as CRLs para autorizar `/admin`. [Certificados públicos](ca/publica/) · [Configuração do Nginx](servidor/nginx/nginx.conf)
 
-A topologia, as dependências e as fronteiras de confiança estão em [Arquitetura do laboratório](docs/arquitetura/laboratorio.md).
+**Conta e sessão.** O formulário HTML/Jinja envia as credenciais por HTTPS. O Flask verifica o hash Argon2id com `argon2-cffi`. Cada cadastro recebe um salt aleatório. Após o login, a aplicação assina o token com HMAC-SHA-256 e envia o cookie `__Host-vault-session` com `Secure`, `HttpOnly`, `SameSite=Lax`, caminho raiz e validade de uma hora. A autorização verifica a assinatura com `hmac.compare_digest`, a expiração e o registro da sessão. Sair revoga a sessão. [Implementação](app/wsgi.py) · [Validação do token](app/services/sessao.py)
 
-A [hierarquia PKI](docs/diagramas/pki.md) identifica as duas autoridades, a guarda das chaves e os pontos de distribuição das CRLs assinadas. Os certificados públicos estão em `ca/publica/`.
+**Arquivos.** Cada upload recebe uma chave de dados (DEK) de 256 bits. A biblioteca `cryptography` usa AES-GCM para cifrar o arquivo e para proteger a DEK sob uma chave mestra (KEK), com nonces independentes. O SQLite guarda o conteúdo cifrado, o envelope, os nonces e as tags. No download, o servidor filtra pelo dono e valida a integridade antes de entregar bytes. Nome e tamanho do arquivo continuam legíveis como metadados. [Serviço do cofre](app/services/cofre.py)
 
-## Instalação
+## Instalação e execução local
 
-Consulte a atualização da Execução 01 no [diagnóstico](docs/DIAGNOSTICO_AMBIENTE.md) e o [cronograma de oito horas](docs/planejamento/oito-horas.md).
+O ambiente documentado usa macOS Apple Silicon, Docker Desktop com Compose, Git, Python 3 e OpenSSL do Homebrew. As bibliotecas da aplicação são instaladas pela imagem Docker. A central usa a biblioteca padrão do Python. [Ambiente e versões](docs/DIAGNOSTICO_AMBIENTE.md) · [Dependências](app/requirements.txt)
 
-## Execução
+1. **Em um laboratório novo**, prepare a cópia local do repositório e abra o Docker Desktop no contexto local. Siga em ordem o [roteiro de criação das CAs](execucao-pratica-pki.txt) e o [roteiro de emissão e CRLs](execucao-certificados-crl.txt) para criar o material local. Na cópia nova e isolada, reserve as cópias públicas históricas de `ca/publica/` em outro diretório local antes de exportar sua cadeia, pois os roteiros de emissão preservam arquivos existentes. Eles descrevem as imagens ARM64, as montagens e a preparação do material privado local. Cada laboratório gera as próprias identidades. O Compose exige a imagem Nginx pelo digest declarado em [compose.yaml](compose.yaml) já no cache. O roteiro de PKI também usa uma imagem Python por digest. Para preparar o cache em uma máquina nova, use `docker pull --platform linux/arm64` para cada referência exata indicada nesses arquivos.
+2. **Somente na instalação nova**, provisione `.vault-private/app.env` com `VAULT_HMAC_KEY` e `VAULT_KEK`, cada uma com 32 bytes aleatórios distintos em hexadecimal. O bloco abaixo cria o arquivo exclusivamente se ele ainda não existir, com acesso restrito ao titular. A instalação preparada da equipe reutiliza as chaves correspondentes ao seu volume.
 
-Na raiz do projeto, execute `bash execucao-servidor-https.txt` para ler os blocos de preparação, inicialização, testes, auditoria e acesso no macOS. As URLs locais são `https://app.banco-sertao.lab:8443/` e `https://app.banco-sertao.lab:8443/admin`. [Roteiro da Etapa 5](execucao-servidor-https.txt)
+   ```sh
+   python3 - <<'PY'
+   import os, secrets
+   from pathlib import Path
+   os.umask(0o077)
+   pasta = Path(".vault-private")
+   pasta.mkdir(mode=0o700, exist_ok=True)
+   with (pasta / "app.env").open("x") as arquivo:
+       for nome in ("VAULT_HMAC_KEY", "VAULT_KEK"):
+           arquivo.write(f"{nome}={secrets.token_hex(32)}\n")
+   PY
+   ```
 
-## Segurança
+3. **Com PKI, CRLs e segredos preparados**, execute na raiz do projeto. No laboratório já em funcionamento, basta consultar `docker compose ps` e abrir a aplicação.
 
-Nginx solicita o certificado durante o handshake TLS 1.3. A autorização de `/admin` e seus descendentes exige verificação da cadeia, finalidade e revogação. Na renovação das CRLs, o bloco `recarregar` valida os arquivos e recria o contêiner para reabrir as montagens.
+   ```sh
+   docker compose config --quiet
+   docker compose up -d --build app
+   bash execucao-servidor-https.txt preparar
+   docker compose up -d nginx
+   docker compose ps
+   ```
 
-## Experimentos (Falhas Controladas)
+   Para retomar os serviços já provisionados no Mac da equipe, use `docker compose up -d --no-build --no-recreate --pull never app nginx`. Execute esse comando na raiz do workspace que contém as montagens privadas do laboratório.
 
-[Roteiro único das sete falhas](falhas/ROTEIRO.md)
+4. No navegador de laboratório, use a resolução local aprovada do domínio para `127.0.0.1`, a confiança na raiz pública da instalação e a identidade pessoal do titular para mTLS. Acesse `https://app.banco-sertao.lab:8443/`, cadastre um usuário fictício, entre, envie um arquivo sintético de até 100 KiB, baixe-o e encerre a sessão. Abra `/admin` em uma nova conexão para demonstrar a autorização por certificado. A porta `9443` pertence ao ensaio isolado da Falha 01.
 
-## Evidências
+## Central de Testes
 
-[Amostras e resumo do benchmark](evidencias/benchmarks/)
+```sh
+python3 scripts/central-testes.py
+```
 
-## Apresentação
+As opções **01–07** explicam os experimentos e exibem registros anteriores. **09** exibe o relatório histórico, identificado por data e commit, quando a versão consultada ainda não tem medições próprias. Novas consolidações são gravadas em `evidencias/falhas/relatorio-atual.md`. Para apresentar os resultados já obtidos, basta consultá-los. **08** inicia uma nova rodada defensiva e **10** confere o checkpoint. [Registros de execução](evidencias/falhas/automacao/)
 
-*Seção reservada. Referenciará os materiais em `docs/apresentacao/` e o roteiro para arguição em laboratório.*
+## Resultados defensivos
+
+Em ARM64, a dupla tem um conjunto de **12 combinações com 20 amostras por combinação**. A meta da ficha é aproximadamente 300 ms com 32–256 MiB e uma thread. O perfil escolhido foi **128 MiB, t=3, p=1**. As medianas foram **279,505 ms** para gerar o hash e **286,839 ms** para verificá-lo. São medições da função Argon2id. [Amostras CSV e resumo JSON](evidencias/benchmarks/) · [Hardware e tabela](caderno/etapa-06-login.md)
+
+| Critérios aprovados | Resultado registrado |
+|---|---|
+| 1a, 1b | SANs, vigência, cadeia e finalidade válidos. Folha servida em 8443 idêntica à pública. |
+| 2a, 3a | CAs com os usos previstos e intermediária com pathLen 0. Dois clientes aceitos offline e descartável recusado com erro 23. |
+| 4a, 4b, 4c | Política TLS conforme a ficha, HTTPS com HSTS, início 200, admin sem certificado 403 e TLS 1.2 recusado. |
+| 5a, 5b | Perfil do benchmark confirmado. Cadastro, autenticação e salts distintos passaram na suíte. |
+| 6a, 6b | Fonte do cofre igual ao checkpoint. Integridade, isolamento e nonces da amostra passaram. |
+| 7a, 7b | Fonte de sessão igual ao checkpoint. Cookie, autenticação, expiração e logout passaram. |
+| 8a, 9a | Serviços app e nginx em execução. Checkpoint, ancestralidade e arquivos protegidos conferidos. |
+
+[Execução completa com horários, comandos e resultados](evidencias/falhas/automacao/20261210T113217581314-e1bb3ef2.json)
+
+## Matriz dos experimentos
+
+| Falha | Evidência disponível | Demonstração individual pendente |
+|---|---|---|
+| 01 · Vencimento e SAN | A equipe relata recusa por curl/OpenSSL e alerta do Safari. A central identificou a folha vencida em 9443 às 11h33 de 10/12. [Observação](evidencias/falhas/observacoes/20261210T113306016308.md) | Identificar no Safari a folha do reteste, vincular os registros e completar a comparação do SAN e os retestes. |
+| 02 · Restrições da intermediária | Extensões da cadeia segura conferidas. | Comparação entre clientes e reteste da cadeia corrigida. |
+| 03 · Revogação | Erro 23 offline com CRLs públicas. | Medição do intervalo até a recusa em /admin e controle positivo. |
+| 04 · TLS legado | Auditoria da configuração segura e recusa de TLS 1.2. | Comparação dos relatórios do ensaio e reteste após correção. |
+| 05 · Hashes inseguros | Benchmark Argon2id e salts distintos. | Taxas comparativas dos três esquemas sintéticos e reteste. |
+| 06 · Reutilização de nonce | Suíte segura verificou nonces da amostra e rejeição de adulteração. | Demonstração supervisionada da relação entre as duas mensagens e reteste. |
+| 07 · Sessão sem proteção | Suíte segura verificou atributos e recusou sessão adulterada ou expirada. | Observação supervisionada, evidência sanitizada e reteste da sessão protegida. |
+
+## Limitações e autoria
+
+Os resultados descrevem o ambiente e o horário registrados. O scanner apontou serial curto e testes de retomada inconclusivos. O material privado fica sob guarda do laboratório. As entradas pessoais de Anthony e Letícia, a arguição e a decisão do professor sobre incorporar código assistido por IA seguem pendentes. A declaração identifica os pedidos feitos, os trechos de referência e os erros encontrados na revisão. [Auditoria](docs/AUDITORIA.md) · [Uso de IA](docs/USO_DE_IA.md)
