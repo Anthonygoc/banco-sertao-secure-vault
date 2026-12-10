@@ -100,3 +100,6 @@ kek.*
 *.p8
 *.keychain*
 !/ca/publica/
+/ca/publica/*
+!/ca/publica/raiz.crt
+!/ca/publica/intermediaria.crt

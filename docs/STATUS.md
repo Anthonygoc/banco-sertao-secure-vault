@@ -1,7 +1,7 @@
 # Status do Projeto — Banco Sertão — Secure Vault
 
 **Equipe:** Anthony e Letícia · **Ficha:** 03 · **Prazo:** 10/12/2026 às 18h  
-**Fase atual:** Fundação técnica preparada. Verificação individual da Etapa 1 pendente para Anthony e Letícia.
+**Fase atual:** CAs emitidas. Fechamento individual das Etapas 1 e 2 pendente.
 
 ---
 
@@ -10,7 +10,7 @@
 | # | Etapa | Status | Verificação Obrigatória | Responsáveis | Observações |
 | :---: | :--- | :---: | :--- | :--- | :--- |
 | 1 | **Ambiente e ficha** | Pendente | `README.md` com Ficha 03; repositório Git inicializado; nenhuma chave no repositório; parâmetros anotados no caderno. | Anthony / Letícia | Git local em main. Reproduzir a conferência individual conforme o caderno. |
-| 2 | **Autoridade certificadora (CA)** | Pendente | `openssl x509 -text` exibe extensões (`CA:TRUE`, `keyCertSign`, `cRLSign`, `pathlen:0`); `openssl verify` valida intermediária; chave raiz fora do servidor. | Anthony / Letícia | Aguardando início da execução. |
+| 2 | **Autoridade certificadora (CA)** | Emitida e conferida | `openssl x509 -text` exibe extensões (`CA:TRUE`, `keyCertSign`, `cRLSign`, `pathlen:0`); `openssl verify` valida intermediária; chave raiz fora do servidor. | Anthony / Letícia | Cadeia estrita OK. Faltam entradas individuais e evidências sanitizadas nos cadernos das Etapas 1 e 2. |
 | 3 | **Certificados** | Pendente | `openssl verify` aceita cadeia; SANs (`app.banco-sertao.lab`, `*.app.banco-sertao.lab`), validades e algoritmo ECDSA P-384 conferem com Ficha 03; PKCS#12 do cliente com senha. | Anthony / Letícia | Aguardando Etapa 2. |
 | 4 | **CRL** | Pendente | `openssl crl -text` lista certificado descartável revogado; CRL publicada por HTTP; `CRL Distribution Points` nos certificados; justificativa do intervalo. | Anthony / Letícia | Aguardando Etapa 3. |
 | 5 | **Servidor web** | Pendente | `openssl s_client` mostra TLS 1.3; `-tls1_2` recusado; `testssl.sh` sem desvios da Ficha 03; HSTS ativo; `/admin` exige mTLS e consulta CRL; raiz instalada no navegador. | Anthony / Letícia | Aguardando Etapa 4. |

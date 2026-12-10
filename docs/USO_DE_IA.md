@@ -27,3 +27,7 @@
 | *A preencher* | *—* | *—* | *—* | *—* | *—* |
 
 **09/12/2026 — Codex, Execução 01.** Pedido da equipe: conferir o PDF, preparar Docker e ferramentas, revisar o Git, documentar a arquitetura e distribuir as oito horas. O agente executou a preparação local e revisou o planejamento. Identificou a interpretação de “20 combinações” e corrigiu para pelo menos 20 execuções de combinações, conforme a página 2. A dupla deve verificar os resultados pessoalmente e declarar este apoio preparatório no relatório. A autorização para implementação assistida além de dúvidas conceituais depende do professor.
+
+**09/12/2026 — Codex, Execução 02.** A equipe pediu construção e validação das autoridades conforme a modalidade autorizada. O apoio compreendeu conferência do ambiente, explicação dos perfis, roteiro de inspeção e diagrama da hierarquia proposta. Limite da revisão: um caminho ignorado pelo Git não comprova permissões de arquivo nem isolamento dos futuros volumes. Essas propriedades dependem da execução da dupla e da inspeção das montagens reais.
+
+**Execução 04 — Codex.** A equipe pediu revisão da hierarquia emitida e procedimentos para folhas e revogação. O agente conferiu o enunciado, certificados públicos, cadeia, índice e permissões e preparou orientação para execução pessoal. A inspeção pública permite conferir a assinatura da cadeia. A proteção por senha e a correspondência com as chaves guardadas dependem das verificações relatadas pela dupla. Cada integrante deve registrar suas próprias evidências e avaliação crítica.

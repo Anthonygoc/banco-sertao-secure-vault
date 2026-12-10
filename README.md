@@ -1,6 +1,6 @@
 # Banco Sertão — Secure Vault
 
-> **Situação atual:** Fundação preparada em Git local. Anthony e Letícia ainda precisam validar individualmente a Etapa 1.
+> **Situação atual:** CAs emitidas e cadeia conferida. A conclusão individual das Etapas 1 e 2 aguarda os registros da dupla.
 
 ## Identificação
 
@@ -84,6 +84,8 @@ banco-sertao-secure-vault/
 ## Arquitetura
 
 A topologia, as dependências e as fronteiras de confiança estão em [Arquitetura do laboratório](docs/arquitetura/laboratorio.md).
+
+A [hierarquia PKI](docs/diagramas/pki.md) identifica as duas autoridades, a guarda das chaves e os pontos de distribuição das futuras CRLs. Os certificados públicos estão em `ca/publica/`.
 
 ## Instalação
 
