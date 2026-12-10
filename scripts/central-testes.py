@@ -1,4 +1,5 @@
 """Central local de apoio acadêmico. Executar com python3 scripts/central-testes.py."""
+import argparse
 import csv
 import hashlib
 import json
@@ -6,6 +7,8 @@ import math
 import os
 import re
 import shlex
+import shutil
+import textwrap
 import socket
 import ssl
 import statistics
@@ -14,6 +17,14 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
+
+try:
+    from rich.console import Console
+    from rich.panel import Panel
+    from rich.table import Table
+    from rich.text import Text
+except ImportError:
+    Console = None
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
@@ -286,18 +297,30 @@ def execution(keys):
     print("Registro gravado em", dest)
 
 
-def history():
-    current = {}
-    _, commit = identity()
-    for f in sorted((OUT / "automacao").glob("*.json")):
+def recorded_runs():
+    runs = []
+    for path in (OUT / "automacao").glob("*.json"):
         try:
-            data = json.loads(f.read_text())
-            if data["commit"] == commit:
-                for row in data["resultados"]:
-                    if row["controle"] in CHECKS and row["estado"] in (OK, FAIL, WAIT):
-                        current[row["controle"]] = row, f
+            data = json.loads(path.read_text())
+            rows = {r["controle"]: r for r in data["resultados"]
+                    if r["controle"] in CHECKS and r["estado"] in (OK, FAIL, WAIT)}
+            if rows:
+                end = max(datetime.fromisoformat(r["fim"]).astimezone() for r in rows.values())
+                runs.append((end, path, data["commit"], rows))
         except (ValueError, KeyError, TypeError, OSError):
-            print("Registro ilegível, excluído da contagem.", f.name)
+            print("Registro ilegível, excluído da contagem.", path.name)
+    return sorted(runs)
+
+
+def history(runs=None, commit=None):
+    if runs is None:
+        runs = recorded_runs()
+    if commit is None:
+        _, commit = identity()
+    current = {}
+    for _, path, origin, rows in runs:
+        if origin == commit:
+            current.update({k: (row, path) for k, row in rows.items()})
     return current
 
 
@@ -399,7 +422,16 @@ def summary(n):
 
 
 def ciclo():
-    return json.loads((OUT / "ciclo/resultados.json").read_text())
+    for prefix in (Path("."), Path("tmp/release-candidata")):
+        path = prefix / OUT / "ciclo/resultados.json"
+        if path.is_file():
+            items = json.loads(path.read_text())
+            for item in items:
+                item["evidencia"] = str(prefix / item["evidencia"])
+            return sorted(items, key=lambda item: int(item["numero"]))
+    return [dict(numero=n, controle="Sem registro do ciclo", experimento="Sem registro do ciclo",
+                 resultado="Sem observação do ciclo disponível nesta cópia.",
+                 pendencia=pending, evidencia="") for n, (_, _, pending) in TOPICS.items()]
 
 
 def sources(n):
@@ -418,41 +450,145 @@ def sources(n):
     return [str(p) for p in paths[n] if Path(p).is_file()]
 
 
-def show(n):
-    title, concept, pending = TOPICS[n]
-    objective, explanation = concept.split(". ", 1) if ". " in concept else (concept.rstrip("."), "A CRL informa ao verificador quais certificados perderam a autorização.")
-    expected, correction = LESSONS[n]
-    print(f"\n{n:02} · {title}\nObjetivo · {objective}.\nConceito · {explanation}"
-          f"\nComportamento esperado no ensaio · {expected}\nCorreção esperada · {correction}"
-          f"\nSituação da demonstração e do reteste · {summary(n)}\nCaderno · {caderno(n)}")
-    print("Procedimento supervisionado na cópia isolada ·", pending)
-    for source in sources(n):
-        print("Material existente ·", source)
-    current = history()
-    keys = [k for k in CHECKS if k.startswith(str(n))]
-    for k in keys:
-        print("Critério e resultado esperado ·", CHECKS[k])
-        if k in current:
-            row, f = current[k]
-            print(color(row["estado"]), row["observado"], "·", row["fim"], "·", f)
+DIDACTIC = {
+    1: "O navegador confere duas coisas: se o certificado ainda vale e se identifica o endereço aberto.",
+    2: "A raiz delega poderes à intermediária. As extensões do certificado dizem o que ela pode assinar.",
+    3: "Um certificado pode perder a autorização enquanto ainda está no prazo. O servidor consulta uma lista assinada para saber disso.",
+    4: "Cliente e servidor negociam como proteger a conexão. O servidor aceita apenas as combinações previstas na ficha.",
+    5: "O banco guarda uma derivação da senha. Um valor aleatório por cadastro distingue senhas iguais. Memória e iterações tornam cada cálculo mais caro.",
+    6: "O nonce é um valor usado uma vez por chave. O envelope protege a chave de cada arquivo e também precisa de um nonce próprio.",
+    7: "O cookie acompanha o navegador após o login. A assinatura permite ao servidor detectar se o conteúdo da sessão foi alterado.",
+}
+
+
+def interactive():
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def clear_screen():
+    if interactive() and os.environ.get("TERM") != "dumb":
+        print("\033[2J\033[H", end="", flush=True)
+
+
+def erase_prompt():
+    if interactive() and os.environ.get("TERM") != "dumb":
+        print("\033[1A\033[2K", end="")
+
+
+def pause():
+    if interactive():
+        input("Enter para voltar ao menu › ")
+
+
+def panel(title, rows, banner=False):
+    width = shutil.get_terminal_size((80, 24)).columns
+    if Console and sys.stdout.isatty():
+        console = Console(highlight=False, width=min(width, 110))
+        table = Table.grid(padding=(0, 2), expand=True)
+        stacked = width < 65
+        if not stacked:
+            table.add_column(style="bold #79cbae", max_width=42 if title == "Menu da central" else 30)
+        table.add_column(ratio=1)
+        for label, value in rows:
+            style = "green" if value.startswith((OK, "Comprovado", "█")) else ""
+            if value.startswith(("Sem ", "Pendente", "Parcialmente")):
+                style = "yellow"
+            if stacked:
+                table.add_row(Text(label, style="bold #79cbae"))
+                table.add_row(Text(value, style=style))
+            else:
+                table.add_row(Text(label), Text(value, style=style))
+        console.print(Panel(table, title=Text(title, style="bold white" if banner else "bold #79cbae"),
+                            title_align="left", border_style="blue" if banner else "#396b81",
+                            style="white on #142b45" if banner else "", padding=(0, 1)))
+        return
+    if not interactive():
+        print("\n" + title)
+        for label, value in rows:
+            print(f"{label}  {value}")
+        return
+    width = max(12, min(width, 110))
+    interior = width - 4
+    accent = "\033[1;32m" if "NO_COLOR" not in os.environ and os.getenv("TERM") != "dumb" else ""
+    reset = "\033[0m" if accent else ""
+    print("╭" + "─" * (width - 2) + "╮")
+    for line in textwrap.wrap(title, interior):
+        print(f"│ {accent}{line:<{interior}}{reset} │")
+    print("├" + "─" * (width - 2) + "┤")
+    label_width = min(42 if title == "Menu da central" else 36, max(len(label) for label, _ in rows))
+    for label, value in rows:
+        if width >= 65:
+            lines = textwrap.wrap(value, interior - label_width - 2) or [""]
+            lines = [f"{label if i == 0 else '':<{label_width}}  {line}" for i, line in enumerate(lines)]
         else:
-            print(color(WAIT), "Sem conferência desta central para o commit atual.")
-            print("Resultado histórico da bateria em 7121e1b ·", OUT / "automacao/20261210T113217581314-e1bb3ef2.json")
-    for f in manual_files(n):
-        print("Ficha individual para revisão ·", f)
+            lines = textwrap.wrap(f"{label}  {value}", interior)
+        for line in lines:
+            print(f"│ {line:<{interior}} │")
+    print("╰" + "─" * (width - 2) + "╯")
+
+
+def bar(done, total):
+    filled = round(10 * done / total)
+    return "█" * filled + "░" * (10 - filled) + f"  {done}/{total}"
+
+
+def show(n, consulta=False):
+    clear_screen()
+    title, concept, _ = TOPICS[n]
+    objective, _, explanation = concept.rstrip(".").partition(". ")
+    expected, correction = LESSONS[n]
+    item = next(r for r in ciclo() if int(r["numero"]) == n)
+    panel(f"{n:02}  {title}", [
+        ("Objetivo", objective + "."), ("Como funciona", DIDACTIC[n]),
+        ("Conceito de segurança", explanation + "." if explanation else "Revogação mediante CRL assinada."),
+        ("Resultado esperado", expected)], banner=True)
+    panel("Observações do ciclo acadêmico", [
+        ("Resultado observado", item["resultado"]), ("Controle defensivo", item["controle"]),
+        ("Experimento", item["experimento"]), ("Correção prevista", correction),
+        ("Situação do reteste", "Consultar o registro de conclusão." if item["experimento"] == "Comprovado"
+         else "Aceitação da folha válida confirmada em curl e OpenSSL. Conferência no Safari pendente."
+         if n == 1 and item["experimento"] == "Parcialmente comprovado"
+         else "Reteste supervisionado sem conclusão registrada."),
+        ("Atividades supervisionadas pendentes", item["pendencia"])])
+    keys = [k for k in CHECKS if k.startswith(str(n))]
+    current = history()
+    checks = []
+    for k in keys:
+        checks.append((k.upper(), CHECKS[k]))
+        if k in current:
+            row, path = current[k]
+            checks.append((row["estado"], f"{row['observado']} · {row['fim']} · {path}"))
+        else:
+            checks.append(("Situação", "Sem registro neste commit."))
+    panel("Verificações defensivas disponíveis · commit atual", checks)
+    panel("Evidências disponíveis", [("Caderno", str(caderno(n)))] +
+          [("Registro do ciclo" if path == item["evidencia"] else "Material", path) for path in sources(n)] +
+          [("Ficha individual", str(f)) for f in manual_files(n)])
+    if consulta:
+        input("Enter para voltar ao menu › ")
+        return
     choices = "V verificar · I criar ficha individual · Enter voltar"
     if n == 1:
         choices += " · C identificar certificado servido em 9443"
-    choice = input(choices + "\n> ").strip().lower()
-    if choice == "v":
-        execution(keys)
-    elif choice == "i":
-        individual(n)
-    elif n == 1 and choice == "c":
-        identify_lab()
+    while True:
+        choice = input(choices + " › ").strip().lower()
+        if choice in ("", "0", "00"):
+            return
+        if choice == "v":
+            execution(keys)
+        elif choice == "i":
+            individual(n)
+        elif n == 1 and choice == "c":
+            identify_lab()
+        else:
+            erase_prompt()
+            choices = "Opção inválida. V, I" + (", C" if n == 1 else "") + " ou Enter para voltar"
+            continue
+        pause()
+        return
 
 
-def report():
+def report(consulta=False):
     current = history()
     if not current:
         print("Consulta ao relatório histórico. A data, a branch e o commit abaixo identificam a execução.")
@@ -493,6 +629,9 @@ def report():
                   "A validação acadêmica das sete experiências depende das evidências e conclusões pessoais de Anthony e Letícia. "
                   "A incorporação de código gerado à entrega aguarda decisão do professor. "
                   "[Declaração de uso de IA](../../docs/USO_DE_IA.md)", ""])
+    if consulta:
+        print("\n".join(lines))
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "relatorio-atual.md"
     tmp = OUT / (uuid4().hex + ".tmp")
@@ -501,34 +640,83 @@ def report():
     print("\n".join(lines), "\nRelatório salvo em", path)
 
 
-def main():
-    while True:
-        branch, commit = identity()
-        try:
-            flags = services()
-            docker_info = " · ".join(f"{s} {'em execução' if flag else 'indisponível'}" for s, flag in zip(("app", "nginx"), flags))
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            docker_info = "consulta local indisponível"
-        print(f"\nBanco Sertão — Secure Vault\nIFMT — Engenharia da Computação · Anthony e Letícia · Ficha 03\n"
-              f"Branch {branch} · Commit {commit[:7]} · Docker: {docker_info}\nControles registrados neste commit · {progress(history())}\nHistórico do ensaio · opção 09\n"
-              f"{manual_progress()}\n")
-        for n, (title, _, _) in TOPICS.items():
-            print(f"{n:02}. {title}")
-        print("08. Executar todas as verificações defensivas\n09. Exibir relatório consolidado\n"
-              "10. Conferir a versão segura\n00. Sair")
-        choice = input("> ").strip()
-        if choice == "00":
-            break
-        if choice in [f"{n:02}" for n in TOPICS]:
-            show(int(choice))
-        elif choice == "08":
-            execution(CHECKS)
-        elif choice == "09":
-            report()
-        elif choice == "10":
-            execution(["9a"])
+def dashboard():
+    branch, commit = identity()
+    try:
+        flags = services()
+        services_text = " · ".join(f"{name} {'ativo' if active else 'indisponível'}"
+                                   for name, active in zip(("app", "nginx"), flags))
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        services_text = "consulta local indisponível"
+    panel("Banco Sertão — Secure Vault", [
+        ("IFMT", "Engenharia da Computação · Anthony e Letícia · Ficha 03"),
+        ("Ambiente local", f"{branch} · {commit[:7]} · {services_text}")], banner=True)
+    runs = recorded_runs()
+    full = next((run for run in reversed(runs) if len(run[3]) == len(CHECKS)), None)
+    rows = []
+    for label, run in (("Última execução defensiva", runs[-1] if runs else None), ("Última bateria completa", full)):
+        if run:
+            end, _, origin, results = run
+            passed = sum(row["estado"] == OK for row in results.values())
+            rows.append((label, f"{bar(passed, len(results))} aprovados · {end:%d/%m/%Y %H:%M:%S %z} · commit {origin[:7]}"))
         else:
-            print("Escolha um número do menu.")
+            rows.append((label, "Sem registro"))
+    current = history(runs, commit)
+    current_text = "Sem execução registrada"
+    if current:
+        states = [r["estado"] for r, _ in current.values()]
+        current_text = (f"{states.count(OK)} aprovados · {states.count(FAIL)} reprovados · "
+                        f"{states.count(WAIT)} pendentes · {len(current)}/{len(CHECKS)} avaliados")
+    rows.append((f"Commit atual · {commit[:7]}", current_text))
+    experiments = ciclo()
+    complete = sum(item["experimento"] == "Comprovado" for item in experiments)
+    rows.extend([("Experimentos integrais", bar(complete, len(TOPICS)) + " comprovados no ciclo"),
+                 ("Registros individuais", bar(sum(len(individual_status(n)) for n in TOPICS), 2 * len(TOPICS)) + " fichas preenchidas")])
+    panel("Painel de acompanhamento", rows)
+    options = [(f"{n:02}", title.split(" · ")[0]) for n, (title, _, _) in TOPICS.items()]
+    options.extend([("08", "Bateria defensiva"), ("09", "Relatório consolidado"),
+                    ("10", "Conferência da versão segura"), ("00", "Sair")])
+    if interactive() and shutil.get_terminal_size().columns >= 76:
+        half = (len(options) + 1) // 2
+        entries = []
+        for i, (key, title) in enumerate(options[:half]):
+            right = "   ".join(options[i + half]) if i + half < len(options) else ""
+            entries.append((key + "   " + title, right))
+        panel("Menu da central", entries)
+    else:
+        panel("Menu da central", options)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Central de Testes · Banco Sertão")
+    parser.add_argument("--consulta", action="store_true", help="navegar sem gerar registros ou iniciar verificações")
+    consulta = parser.parse_args().consulta
+    while True:
+        clear_screen()
+        dashboard()
+        prompt = ("Consulta · " if consulta else "") + "Selecione uma opção › "
+        while True:
+            raw = input(prompt).strip()
+            if re.fullmatch(r"0?[0-9]|10", raw):
+                break
+            erase_prompt()
+            prompt = "Use um número de 0 a 10 › "
+        choice = int(raw)
+        if choice == 0:
+            return
+        if choice in TOPICS:
+            show(choice, consulta)
+            continue
+        clear_screen()
+        if choice == 9:
+            report(consulta)
+        elif consulta:
+            keys = CHECKS if choice == 8 else ["9a"]
+            panel("Consulta · " + ("Bateria defensiva" if choice == 8 else "Versão segura"),
+                  [(k.upper(), CHECKS[k]) for k in keys])
+        else:
+            execution(CHECKS if choice == 8 else ["9a"])
+        pause()
 
 
 if __name__ == "__main__":

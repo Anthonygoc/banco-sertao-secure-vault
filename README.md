@@ -74,7 +74,17 @@ O ambiente documentado usa macOS Apple Silicon, Docker Desktop com Compose, Git,
 python3 scripts/central-testes.py
 ```
 
-As opções **01–07** explicam os experimentos e exibem registros anteriores. **09** exibe o relatório histórico, identificado por data e commit, quando a versão consultada ainda não tem medições próprias. Novas consolidações são gravadas em `evidencias/falhas/relatorio-atual.md`. Para apresentar os resultados já obtidos, basta consultá-los. **08** inicia uma nova rodada defensiva e **10** confere o checkpoint. [Registros de execução](evidencias/falhas/automacao/)
+Para a apresentação, use `python3 scripts/central-testes.py --consulta`. Nesse modo, 08 e 10 mostram os critérios e 09 exibe o relatório em leitura. Use 1–10 ou 01–09 e pressione Enter. Use 0 ou 00 para sair. A tela inicial identifica a última execução, a última bateria completa e as verificações do commit aberto.
+
+A versão em texto funciona com a biblioteca padrão. Para habilitar os painéis Rich em um ambiente Python local, execute na raiz desta cópia:
+
+```sh
+python3 -m venv tmp/central-ui
+tmp/central-ui/bin/python -m pip install rich
+tmp/central-ui/bin/python scripts/central-testes.py --consulta
+```
+
+As opções **01–07** explicam os experimentos e exibem registros anteriores. **09** exibe o relatório histórico, identificado por data e commit, quando a versão consultada ainda não tem medições próprias. Novas consolidações são gravadas em `evidencias/falhas/relatorio-atual.md`. Para apresentar os resultados já obtidos, basta consultá-los. No modo normal, **08** inicia uma nova rodada defensiva e **10** confere o checkpoint. [Registros de execução](evidencias/falhas/automacao/)
 
 ## Resultados defensivos
 

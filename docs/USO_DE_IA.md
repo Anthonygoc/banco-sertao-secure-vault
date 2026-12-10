@@ -97,3 +97,7 @@ Pedido da equipe em 10/12/2026: selecionar documentação, central e evidências
 ### Ciclo defensivo de conclusão das experiências
 
 A equipe pediu conferência dos artefatos disponíveis, comparativo de custos de hash e atualização das evidências. O Codex executou os controles locais em 10/12/2026. O curl nativo falhou antes do handshake com as opções TLS pedidas. O controle foi repetido com o curl da imagem local em loopback isolado. Os arquivos do ciclo identificam os testes automatizados e preservam as pendências individuais e a decisão acadêmica sobre o código assistido.
+
+## Refinamento da Central de Testes para apresentação no IFMT
+
+Anthony solicitou ao Codex o refinamento do terminal, da navegação e dos indicadores, preservando as evidências e os controles defensivos. O código de apresentação em `scripts/central-testes.py` recebeu assistência de IA. A revisão distinguiu a última execução parcial da bateria completa e vinculou as medições ao commit registrado no JSON. Os testes de navegação do Codex são verificações de interface e não contam como execução acadêmica individual.
