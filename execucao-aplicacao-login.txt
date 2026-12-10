@@ -1,0 +1,119 @@
+Banco Sertão — Secure Vault | Etapa 6 | Roteiro da dupla
+
+Leia como texto. Os comandos abaixo são blocos independentes para o terminal.
+Anthony e Letícia registram suas próprias execuções. Comece na raiz do projeto.
+Em caso de erro, anote o bloco, a mensagem sanitizada e a correção. Retome pelo
+mesmo bloco. Preserve o volume SQLite e os pacotes PKCS#12.
+
+1. Antes das medições
+   Abra uma entrada pessoal em caderno/etapa-06-login.md com data, ambiente
+   e hipótese sobre o efeito de aumentar memória e iterações no seu hardware.
+   Registre o horário antes de iniciar testes. Anote CPU, RAM e recursos da VM:
+
+   sysctl -n machdep.cpu.brand_string
+   sysctl -n hw.memsize
+   docker info --format 'CPUs={{.NCPU}} RAM_bytes={{.MemTotal}} arquitetura={{.Architecture}}'
+   docker compose ps
+
+2. Implementação pela equipe
+   Use app como nome do serviço nos comandos seguintes. Construa a imagem
+   a partir de python:3.13-slim-trixie para linux/arm64. Inclua somente o
+   diretório da aplicação no contexto da imagem. Instale Flask, argon2-cffi e
+   servidor WSGI, fixe as versões usadas e desative debug. Use uma rede Compose
+   com internal: true comum a app e nginx. Apenas nginx publica portas. Monte
+   no app somente o volume persistente do SQLite. Mantenha a raiz do site e as
+   rotas públicas de cadastro, login e recursos locais no proxy. Mantenha /admin
+   e descendentes servidos diretamente pelo Nginx com a verificação existente.
+   O Flask deve responder 404 para /admin e para o arquivo HTML administrativo.
+   Preserve o listener HTTP exclusivo das CRLs e as diretivas TLS/HSTS existentes.
+
+   No SQLite, use chave primária, nome, e-mail normalizado com UNIQUE, hash PHC
+   e data de cadastro UTC. Faça a inserção parametrizada em uma transação.
+   Trate conflito UNIQUE inclusive em cadastros simultâneos. Limite tamanhos e
+   valide nome, e-mail, senha e confirmação no servidor. Preserve os caracteres
+   da senha. Use PasswordHasher com Type.ID e salt automático. Guarde a string
+   PHC completa, que contém versão, parâmetros, salt e derivação. Use verify
+   para autenticar e uma mensagem comum para e-mail desconhecido ou senha errada.
+   Nunca registre corpo dos formulários, senha ou hash. Responda ao login com
+   confirmação pontual de credenciais. A Etapa 7 cuida da sessão.
+
+   Para as quatro telas use uma base Jinja em português, marca Banco Sertão,
+   azul-marinho e superfícies claras. Na inicial, ofereça Cadastro, Entrar e
+   Área administrativa. Use rótulos visíveis, foco por teclado e mensagens junto
+   aos campos. O controle Mostrar/Ocultar senha deve ser um botão local que não
+   envie o formulário. Reaproveite a identidade visual no HTML privado do Nginx.
+   Confira as telas em largura de celular e desktop, inclusive erros e sucesso.
+
+3. Calibração no próprio serviço
+   Após escrever o serviço e o benchmark, disponibilize o script na imagem como
+   /app/benchmark.py. Ele deve produzir somente CSV com as amostras e resumo
+   identificável. Uma alternativa é emitir o resumo em stderr. Inclua no
+   resultado versão, memória em KiB, iterações, p, índice e duração em ms.
+   Faça uma rodada de aquecimento fora da amostra. Comece com 32, 64, 128 e
+   256 MiB e t de 1 a 3, sempre p=1. Faça pelo menos 20 hashes por combinação
+   sequencialmente com a mesma entrada sintética em memória e salt novo da
+   biblioteca. Cronometre cada hash com perf_counter_ns. Refine t ou a memória
+   perto da meta se necessário. Mantenha o computador com carga comparável.
+   Configure a aplicação com o conjunto medido que minimiza |mediana − 300 ms|.
+
+   docker compose build app
+   docker compose up -d app
+   docker compose exec -T app python -VV
+   docker compose exec -T app uname -m
+   docker compose exec -T app python -c "from importlib.metadata import version; print(version('argon2-cffi'))"
+   docker inspect --format 'limite_ram={{.HostConfig.Memory}} nano_cpus={{.HostConfig.NanoCpus}} quota={{.HostConfig.CpuQuota}} cpuset={{.HostConfig.CpusetCpus}}' "$(docker compose ps -q app)"
+   mkdir -p tmp/etapa06
+   amostras=$(mktemp tmp/etapa06/amostras.XXXXXX)
+   docker compose exec -T app python /app/benchmark.py > "$amostras"
+
+   Confirme conclusão sem erro, contagem por combinação, mínimo, mediana e
+   máximo antes de copiar o arquivo revisado para evidencias/benchmarks com
+   identificador individual. Uma execução interrompida fica em tmp e a nova
+   recebe outro nome. Registre separadamente o hash e a verificação em ms.
+   Recompile ou recrie o app para aplicar os parâmetros selecionados.
+   O contexto da imagem e a configuração devem continuar livres de segredos.
+
+4. Integração e aceitação após preparar os arquivos da aplicação
+   docker compose config --quiet
+   docker compose up -d --build app
+   docker compose run --rm --no-deps nginx nginx -t
+   docker compose up -d --force-recreate nginx
+   docker compose ps
+   docker inspect --format '{{json .NetworkSettings.Ports}} {{range .Mounts}}{{.Destination}} {{end}}' "$(docker compose ps -q app)"
+
+   Verifique a ausência de porta publicada e o destino do volume de dados do
+   app. Pelo Safari, abra https://app.banco-sertao.lab:8443/. Em cada linha
+   abaixo registre resultado observado e horário, usando identidades fictícias.
+
+   Cadastro válido         Criar dois usuários distintos com a mesma senha sintética.
+   Duplicidade             Reenviar o primeiro e-mail com caixa diferente. A contagem deve permanecer dois para esse par.
+   Campos inválidos        Exercitar vazio, e-mail inválido e confirmação divergente. Verificar rejeição no servidor.
+   Login válido            Conferir mensagem de sucesso e ausência de Set-Cookie.
+   Login inválido          Comparar senha incorreta e e-mail inexistente. Ambos devem receber erro genérico.
+   Salt e armazenamento    Pela conexão SQLite do app, consultar só os dois usuários com parâmetros vinculados.
+                           Conferir em memória tipo argon2id, m/t/p, salts distintos e verify para ambos.
+                           Conferir esquema e valores persistidos contra a senha de teste, sem imprimi-la.
+                           Registrar somente contagens e resultados booleanos.
+   Tempo real              Medir verify no serviço e latência do POST correto em amostras repetidas.
+                           Registrar tempos separados e confrontar as medianas com o benchmark.
+   Persistência            Executar docker compose restart app. Repetir login dos dois usuários e contagem.
+   Fronteira administrativa De dentro de app, pedir /admin, /admin/ e /admin.html ao WSGI local.
+                           Esperar 404 em todos. Pelo domínio público, /admin.html também deve receber 404.
+
+5. Regressão de transporte após integrar
+   No roteiro da Etapa 5, requisicao verifica também dois textos do HTML antigo.
+   Se a apresentação tiver mudado, ajustar essas asserções para marcadores das
+   novas páginas antes de rodar. Manter as asserções de TLS, HSTS e autorização.
+
+   bash execucao-servidor-https.txt transporte
+   bash execucao-servidor-https.txt http
+   bash execucao-servidor-https.txt cliente anthony
+   bash execucao-servidor-https.txt cliente leticia
+   bash execucao-servidor-https.txt cliente descartavel
+
+   Cada titular fornece sua senha apenas no prompt privado da chave. Conferir
+   200 para as identidades válidas, 403 sem identidade, 400 e motivo 23 para o
+   descartável. Conferir a exibição da área administrativa no Safari depois da
+   mudança. Não repetir a importação da identidade que já funciona.
+   Ao concluir, referenciar amostras e verificações individuais no caderno,
+   atualizar STATUS e matriz com o que passou e declarar o apoio no relatório.

@@ -1,6 +1,6 @@
 # Banco Sertão — Secure Vault
 
-> **Situação atual:** CAs emitidas e cadeia conferida. A conclusão individual das Etapas 1 e 2 aguarda os registros da dupla.
+> Aplicação integrada em operação. [Resultados da auditoria, ressalvas e verificações pessoais](docs/AUDITORIA.md)
 
 ## Identificação
 
@@ -23,7 +23,7 @@ Construir um servidor web HTTPS (exclusivamente TLS 1.3) apoiado por infraestrut
 
 O **Banco Sertão — Secure Vault** será um cofre seguro de arquivos com identidade visual profissional inspirada em sistemas bancários (paleta sóbria em azul-marinho, branco e tons neutros, interface integralmente em português e dados 100% sintéticos). A aplicação permitirá cadastro/autenticação de usuários, sessão autenticada, envio e download cifrado de arquivos e acesso administrativo protegido por certificado de cliente (mTLS).
 
-*(Nenhuma funcionalidade encontra-se implementada neste estágio.)*
+A interface atual é estática. Login, sessão e armazenamento cifrado pertencem às etapas seguintes.
 
 ---
 
@@ -85,7 +85,7 @@ banco-sertao-secure-vault/
 
 A topologia, as dependências e as fronteiras de confiança estão em [Arquitetura do laboratório](docs/arquitetura/laboratorio.md).
 
-A [hierarquia PKI](docs/diagramas/pki.md) identifica as duas autoridades, a guarda das chaves e os pontos de distribuição das futuras CRLs. Os certificados públicos estão em `ca/publica/`.
+A [hierarquia PKI](docs/diagramas/pki.md) identifica as duas autoridades, a guarda das chaves e os pontos de distribuição das CRLs assinadas. Os certificados públicos estão em `ca/publica/`.
 
 ## Instalação
 
@@ -93,19 +93,19 @@ Consulte a atualização da Execução 01 no [diagnóstico](docs/DIAGNOSTICO_AMB
 
 ## Execução
 
-*Seção reservada. Será preenchida após a conclusão da infraestrutura Docker e da aplicação.*
+Na raiz do projeto, execute `bash execucao-servidor-https.txt` para ler os blocos de preparação, inicialização, testes, auditoria e acesso no macOS. As URLs locais são `https://app.banco-sertao.lab:8443/` e `https://app.banco-sertao.lab:8443/admin`. [Roteiro da Etapa 5](execucao-servidor-https.txt)
 
 ## Segurança
 
-*Seção reservada. Documentará o modelo de PKI, mTLS, CRL, política TLS 1.3, Argon2id, sessão HMAC e criptografia AEAD.*
+Nginx solicita o certificado durante o handshake TLS 1.3. A autorização de `/admin` e seus descendentes exige verificação da cadeia, finalidade e revogação. Na renovação das CRLs, o bloco `recarregar` valida os arquivos e recria o contêiner para reabrir as montagens.
 
 ## Experimentos (Falhas Controladas)
 
-*Seção reservada. Consolidará os 7 experimentos descritos em `caderno/falha-01-*` a `caderno/falha-07-*`.*
+[Roteiro único das sete falhas](falhas/ROTEIRO.md)
 
 ## Evidências
 
-*Seção reservada. Referenciará os artefatos revisados em `evidencias/` e as medições reais da equipe.*
+[Amostras e resumo do benchmark](evidencias/benchmarks/)
 
 ## Apresentação
 

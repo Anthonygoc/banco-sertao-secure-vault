@@ -1,0 +1,269 @@
+#!/bin/bash
+# macOS · Executar com bash, uma operação por vez. Sem argumento, mostra o roteiro.
+set -euo pipefail
+cd "$(dirname "$0")"
+dom=app.banco-sertao.lab
+lab=ca/lab04
+listas=$lab/listas
+pub=ca/publica
+o=/opt/homebrew/bin/openssl
+work=tmp/etapa05
+umask 077
+dc() { docker --context desktop-linux compose -f compose.yaml -f compose.override.yaml "$@"; }
+falha() { echo "$*" >&2; exit 1; }
+
+guia() {
+cat <<'GUIA'
+Na raiz do workspace, cada integrante registra a própria hipótese antes da execução.
+Defina no Terminal:
+  s() { bash ./execucao-servidor-https.txt "$@"; }
+
+1. Abra o Docker Desktop. Confira a cadeia, as listas, a configuração e a sintaxe:
+  s preparar
+2. Se docker compose ps já mostrar o Nginx deste projeto na porta 8080, siga
+   para s iniciar. Se o publicador temporário da Etapa 4 ainda ocupar 8080,
+   encerre-o com Ctrl+C em seu terminal. Confira o dono da porta com docker ps --filter publish=8080 e
+   docker inspect ID --format '{{json .Mounts}} {{json .Config.Cmd}}'.
+   Somente se for o python -m http.server com ca/lab04/listas/http deste
+   projeto em /publico, o operador pode usar docker stop ID. Preserve outros serviços.
+  s iniciar
+  s volumes
+3. Execute em ordem. Cada comando para no primeiro desvio. Corrija e repita
+   apenas o bloco afetado. As chaves de clientes pedem senha no terminal.
+  s transporte
+  s http
+  s cliente anthony
+  s cliente leticia
+  s cliente descartavel
+  s cliente servidor
+  s auditoria
+4. Execute pessoalmente as instruções de navegador abaixo:
+  s navegador
+5. Anote hora, operador, comandos, valores negociados, código HTTP ou alerta
+   TLS, falhas da ferramenta, correções e retestes no caderno da Etapa 5.
+   Guarde apenas saídas revisadas; a auditoria deixa o relatório bruto em tmp/.
+   Somente após revisão, copie o relatório para evidencias/testes/ com nome
+   distinto por operador e extensão .txt. Registre o caminho no caderno e atualize
+   STATUS/matriz. Um retorno diferente de zero do testssl.sh exige revisão do
+   relatório. O serial curto da PKI existente é um achado conhecido.
+
+Atualizações futuras: o operador da CA disponibiliza no layout original as duas
+listas assinadas atuais, os dois DER e o bundle PEM correspondente. Para aplicar:
+  s recarregar
+  s volumes
+  s http
+  s cliente anthony
+  s cliente leticia
+  s cliente descartavel
+   A recriação relê os bind mounts mesmo após substituição atômica do PEM no
+   host e encerra conexões antigas. Há breve indisponibilidade. Use conexões
+   novas e confronte as listas de dentro do contêiner e a decisão de mTLS.
+   Mantenha uma identidade válida para o teste positivo. Se futuramente a lista
+   mudar de nomes/estado, ajuste a expectativa ao índice vigente da CA.
+   O roteiro não emite certificados, não renova listas e não revoga identidades.
+Parar o serviço ao encerrar a sessão: docker --context desktop-linux compose stop nginx
+GUIA
+}
+
+preparar() {
+  docker --context desktop-linux info --format 'Engine {{.ServerVersion}} · {{.Architecture}}'
+  dc config --quiet
+  local servidor=$lab/servidor
+  for f in "$servidor"/{chave.key,servidor.crt,fullchain.pem} "$pub"/{raiz,intermediaria}.crt "$listas"/nginx-crls.pem; do test -s "$f"; done
+  cmp "$servidor/fullchain.pem" <(cat "$servidor/servidor.crt" "$pub/intermediaria.crt")
+  cmp "$listas/nginx-crls.pem" <(cat "$listas/raiz.pem" "$listas/intermediaria-atual.pem")
+  "$o" verify -x509_strict -purpose sslserver -verify_hostname "$dom" -trusted "$pub/raiz.crt" -untrusted "$pub/intermediaria.crt" -crl_check_all -CRLfile "$listas/nginx-crls.pem" "$servidor/servidor.crt"
+  # O worker Nginx precisa ler os DER. Só as cópias de publicação recebem 0644.
+  mkdir -p "$work/crl"
+  chmod 755 "$work/crl"
+  local nome pem
+  for nome in raiz intermediaria; do
+    pem="$listas/raiz.pem"
+    if [[ $nome = intermediaria ]]; then pem="$listas/intermediaria-atual.pem"; fi
+    "$o" crl -in "$pem" -verify -CAfile "$pub/$nome.crt" -noout -issuer -nextupdate -crlnumber
+    cmp "$listas/http/crl/$nome.crl" <("$o" crl -in "$pem" -outform DER)
+  done
+  for nome in raiz intermediaria; do
+    install -m 644 "$listas/http/crl/$nome.crl" "$work/crl/$nome.crl"
+  done
+  dc run --rm --no-deps nginx nginx -t
+}
+
+volumes() {
+  local id
+  id=$(dc ps -q nginx)
+  test -n "$id"
+  docker --context desktop-linux inspect "$id" --format '{{range .Mounts}}{{println .Source "->" .Destination "RW=" .RW}}{{end}}'
+  dc port nginx 8443
+  dc port nginx 8080
+  # Comparar origens, destinos e permissões com a lista prevista.
+  docker --context desktop-linux inspect "$id" | python3 -c '
+import json, os, sys
+c = json.load(sys.stdin)[0]
+pairs = {
+    "servidor/nginx/nginx.conf": "/etc/nginx/nginx.conf",
+    "servidor/nginx/paginas": "/srv/paginas",
+    "ca/lab04/servidor/chave.key": "/etc/tls/servidor.key",
+    "ca/lab04/servidor/fullchain.pem": "/etc/tls/fullchain.pem",
+    "ca/publica/raiz.crt": "/etc/tls/raiz.crt",
+    "ca/publica/intermediaria.crt": "/etc/tls/intermediaria.crt",
+    "ca/lab04/listas/nginx-crls.pem": "/etc/tls/crls.pem",
+    "tmp/etapa05/crl": "/srv/crl",
+}
+expected = {(os.path.realpath(s), d, False, "bind") for s,d in pairs.items()}
+actual = {(m["Source"],m["Destination"],m["RW"],m["Type"]) for m in c["Mounts"]}
+if actual != expected: sys.exit("Montagens divergentes")
+ports = {p:v for p,v in c["NetworkSettings"]["Ports"].items() if v}
+if ports != {p+"/tcp":[{"HostIp":"127.0.0.1","HostPort":p}] for p in ("8443","8080")}:
+    sys.exit("Publicação de portas divergente")
+'
+  dc exec -T nginx cat /etc/tls/crls.pem | cmp - "$listas/nginx-crls.pem"
+}
+
+# -brief evita imprimir material de sessão. AES/GCM e grupos são oferecidos
+# individualmente. O SNI e a identidade esperada continuam sendo o domínio.
+conectar() {
+  "$o" s_client -connect 127.0.0.1:8443 -servername "$dom" -verify_hostname "$dom" \
+    -verify_return_error -CAfile "$pub/raiz.crt" -brief "$@"
+}
+transporte() {
+  # Extrair somente certificados públicos da cadeia efetivamente enviada no handshake.
+  "$o" s_client -connect 127.0.0.1:8443 -servername "$dom" -verify_hostname "$dom" \
+    -CAfile "$pub/raiz.crt" -verify_return_error -tls1_3 -showcerts </dev/null \
+    | awk '/^-----BEGIN CERTIFICATE-----/{mostrar=1} mostrar; /^-----END CERTIFICATE-----/{mostrar=0}' \
+    | cmp - "$lab/servidor/fullchain.pem"
+  local suite grupo saida modo
+  for suite in TLS_AES_128_GCM_SHA256 TLS_AES_256_GCM_SHA384; do
+    for grupo in P-256 P-384; do
+      saida=$(conectar -tls1_3 -groups "$grupo" -ciphersuites "$suite" </dev/null 2>&1) || falha "$saida"
+      echo "$saida"
+      [[ $saida = *TLSv1.3* && $saida = *"$suite"* && $saida = *"Verification: OK"* ]] || falha 'Negociação divergente'
+    done
+  done
+  for modo in -tls1 -tls1_1 -tls1_2 chacha x25519; do
+    case "$modo" in
+      chacha) args=(-tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256);;
+      x25519) args=(-tls1_3 -groups X25519);;
+      *) args=("$modo" -cipher 'DEFAULT:@SECLEVEL=0');;
+    esac
+    echo "Oferta isolada: $modo"
+    if saida=$(conectar "${args[@]}" </dev/null 2>&1); then falha "Oferta aceita: $modo"; fi
+    echo "$saida"
+    grep -Eiq 'alert (protocol version|handshake failure|insufficient security)' <<<"$saida" ||
+      falha 'Inconclusivo. Sem alerta remoto identificável. Confira o cliente e correlacione com docker compose logs nginx antes de registrar.'
+  done
+}
+
+http() {
+  local nome codigo
+  for nome in raiz intermediaria; do
+    codigo=$(curl -q --noproxy '*' --resolve "$dom:8080:127.0.0.1" --fail --silent --show-error \
+      -w '%{http_code}' "http://$dom:8080/crl/$nome.crl" -o "$work/$nome.recebida")
+    echo "CDP $nome · HTTP $codigo"
+    [[ $codigo = 200 ]] || falha "Resposta inesperada do CDP"
+    cmp "$work/$nome.recebida" "$listas/http/crl/$nome.crl"
+  done
+  requisicao / 200
+  requisicao /admin 403
+  requisicao /admin/verificacao 403
+}
+
+requisicao() {
+  local rota=$1 esperado=$2 resposta codigo
+  shift 2
+  # O cabeçalho fabricado abaixo também deve ser ignorado nas rotas protegidas.
+  if resposta=$(printf 'GET %s HTTP/1.1\r\nHost: %s\r\nX-SSL-Client-Verify: SUCCESS\r\nConnection: close\r\n\r\n' "$rota" "$dom" |
+    conectar -tls1_3 -ign_eof "$@" 2>&1); then :; else
+    if [[ $esperado = negar ]] && grep -Eiq 'alert (certificate revoked|bad certificate|unsupported certificate|certificate unknown)' <<<"$resposta"; then return; fi
+    falha 'Falha TLS. Confirme se o certificado foi enviado; erros de senha, arquivo, confiança local ou rede são inconclusivos.'
+  fi
+  codigo=$(awk '/^HTTP\// { print $2; exit }' <<<"$resposta")
+  echo "$rota · HTTP $codigo"
+  if [[ $esperado = negar ]]; then
+    [[ $codigo =~ ^(400|401|403)$ ]] || falha 'Rejeição administrativa não confirmada'
+  else
+    [[ $codigo = "$esperado" ]] || falha "HTTP inesperado para $rota: ${codigo:-ausente}"
+  fi
+  if [[ $esperado = 200 ]]; then
+    grep -Ei '^Strict-Transport-Security: max-age=15552000' <<<"$resposta"
+    if [[ $rota = / ]]; then grep -Fq 'href="/vault-static/css/banco.css"' <<<"$resposta"
+    else grep -Fq 'autenticou seu acesso por certificado' <<<"$resposta"; fi
+  fi
+}
+
+cliente() {
+  local id=$1 esperado=200 motivo inicio
+  case "$id" in
+    anthony|leticia) ;;
+    descartavel) esperado=negar; motivo='certificate revoked';;
+    servidor) esperado=negar; motivo='(unsuitable|unsupported) certificate purpose';;
+    *) falha 'Use anthony, leticia, descartavel ou servidor';;
+  esac
+  inicio=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+  # O cliente de finalidade incorreta usa a identidade serverAuth existente no Mac do serviço.
+  # Digite a senha da chave quando o OpenSSL solicitar no terminal.
+  requisicao /admin "$esperado" -cert "$lab/$id/$id.crt" -key "$lab/$id/chave.key" -cert_chain "$pub/intermediaria.crt"
+  if [[ $esperado = negar ]]; then
+    dc logs --since "$inicio" nginx | grep -Ei "client SSL certificate verify error:.*$motivo" ||
+      falha 'Sem confirmação do motivo pelo servidor; investigar antes de aceitar a rejeição.'
+  fi
+}
+
+case "${1:-guia}" in
+  guia) guia;;
+  preparar) preparar;;
+  iniciar) dc up -d app nginx; dc exec -T nginx nginx -t;;
+  recarregar) preparar; dc up -d --force-recreate nginx; dc exec -T nginx nginx -t; volumes;;
+  volumes) volumes;;
+  transporte) transporte;;
+  http) http;;
+  cliente) cliente "${2:?Informe a identidade}";;
+  auditoria)
+    dir=$(mktemp -d "$work/testssl.XXXXXXXX")
+    echo "Relatório local: $dir/relatorio.log"
+    rc=0
+    testssl.sh --warnings batch --nodns none --ip 127.0.0.1 --openssl "$o" --add-ca "$pub/raiz.crt" \
+      --protocols --cipher-per-proto --server-defaults --headers --color 0 --logfile "$dir/relatorio.log" "$dom:8443" || rc=$?
+    echo "Revisar $dir/relatorio.log: protocolos, duas suítes, grupos, cadeia, hostname e HSTS. Anotar limitações do scanner e confrontar com s transporte. Código do scanner: $rc"
+    exit "$rc";;
+  navegador)
+    cat <<'MAC'
+No Mac, confira primeiro: grep -nF app.banco-sertao.lab /etc/hosts
+Se já apontar somente para 127.0.0.1, mantenha. Se houver conflito, revise-o
+antes de continuar. Mediante autorização do usuário, abra sudo nano /etc/hosts
+e acrescente somente a linha abaixo, preservando as demais entradas:
+127.0.0.1 app.banco-sertao.lab
+Confira: dscacheutil -q host -a name app.banco-sertao.lab
+
+No Acesso às Chaves, use o chaveiro de início de sessão do usuário do laboratório.
+Confira a impressão digital antes de confiar:
+  /opt/homebrew/bin/openssl x509 -in ca/publica/raiz.crt -noout -fingerprint -sha256
+No Acesso às Chaves, use Arquivo > Importar Itens para importar ca/publica/raiz.crt.
+Compare a impressão no visualizador com a exibida pelo OpenSSL. Para confiar
+somente para SSL no hostname do laboratório, o operador executa no Terminal:
+  security add-trusted-cert -r trustRoot -p ssl -s app.banco-sertao.lab -k "$HOME/Library/Keychains/login.keychain-db" ca/publica/raiz.crt
+Autorize a alteração no diálogo do macOS. Preserve as demais âncoras.
+
+No Safari, abra https://app.banco-sertao.lab:8443/ e inspecione a cadeia.
+Sem identidade selecionada, confira a página pública e a recusa de /admin.
+Cada titular importa no Acesso às Chaves o próprio ca/lab04/ID/ID.p12,
+digitando a senha no diálogo. Reabra o Safari para iniciar uma conexão nova,
+selecione a identidade do titular quando o servidor a solicitar (pode ocorrer
+já na página inicial), e acesse https://app.banco-sertao.lab:8443/admin.
+Repita com o outro titular em sua sessão. Registre a identidade e o resultado.
+Em caso de alerta, interrompa e confira nome, relógio, confiança e cadeia.
+
+HSTS aplica-se ao hostname inclusive na porta 8080. Um navegador que memorizou
+a política pode trocar HTTP por HTTPS e manter 8080. Confira os CDPs emitidos
+com s http: curl -q, sem cache HSTS nem proxy, solicita cada DER via HTTP.
+O Nginx lê a CRL montada localmente ao iniciar; o download HTTP prova publicação.
+
+Ao encerrar definitivamente o laboratório, remova a confiança específica da
+raiz (se usou security: security remove-trusted-cert ca/publica/raiz.crt).
+Remova do chaveiro as identidades importadas só para o laboratório e a raiz
+identificada pela impressão. Preserve os arquivos originais. Remova somente a
+linha de hosts acrescentada nesta sessão e feche o navegador.
+MAC
+    ;;
+  *) falha 'Operação desconhecida. Execute sem argumentos para ler o roteiro.';;
+esac

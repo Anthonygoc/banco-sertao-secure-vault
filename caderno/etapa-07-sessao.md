@@ -56,3 +56,7 @@
 ## 8. Reteste (quando aplicável)
 
 *(Registrar comandos e resultados após correção.)*
+
+### Revisão automática de 10/12/2026
+
+Atributos, expiração, CSRF, assinatura e logout passaram nos testes automáticos. [Auditoria consolidada](../docs/AUDITORIA.md)

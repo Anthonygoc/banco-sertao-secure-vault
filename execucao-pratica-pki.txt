@@ -1,0 +1,300 @@
+**Terminal 2 do WebStorm — comecem pela Etapa 1.** Anthony e Letícia devem abrir entradas separadas no [caderno da Etapa 1](/Users/anthony/Documents/banco-sertao-secure-vault/caderno/etapa-01-ambiente.md). **Antes dos comandos**, cada um registra nome, hora local e sua própria hipótese sobre o que espera encontrar no Git, no Docker e nas regras de proteção.
+
+**Já conferido pelo Codex nesta conversa:** a imagem fixada executou OpenSSL **3.5.9** e oferece as opções de datas explícitas usadas abaixo. As alterações locais de documentação da rodada anterior estavam presentes. **Os resultados indicados como “esperado” abaixo precisam ser obtidos pela dupla.**
+
+### 1. Verificar o ambiente e o Git — macOS, terminal 2
+
+Cada integrante executa este bloco. Todos os comandos são de leitura.
+
+```sh
+cd /Users/anthony/Documents/banco-sertao-secure-vault
+date '+%F %T %Z'
+uname -m
+git rev-parse --show-toplevel
+git status --short --branch
+git rev-parse HEAD
+git fsck --full
+git ls-tree -r --name-only HEAD
+
+git check-ignore -v --no-index \
+  .env cliente.p12 \
+  ca/raiz/private/ca.key.pem ca/intermediaria/private/ca.key.pem \
+  ca/raiz/index.txt ca/intermediaria/index.txt \
+  ca/raiz/serial ca/intermediaria/serial \
+  ca/raiz/crlnumber ca/intermediaria/crlnumber
+
+git check-ignore --no-index ca/configuracoes/raiz.cnf scripts/verificar.sh
+printf 'Código do teste dos caminhos públicos: %s\n' "$?"
+
+git grep -IlE -e '[-]{5}BEGIN ([A-Z0-9]+ )*PRIVATE KEY[-]{5}' HEAD
+printf 'Código da busca por cabeçalhos privados: %s\n' "$?"
+
+docker --context desktop-linux info \
+  --format 'Engine={{.ServerVersion}} arquitetura={{.Architecture}} CPUs={{.NCPU}} RAM={{.MemTotal}}'
+docker compose version
+```
+
+**Esperado:** raiz do Git igual ao workspace, branch `main`, commit inicial `310ed3b3067ca6f275f8be672b28f169fb8eb4b7`, `fsck` sem erro e Engine `aarch64`. Cada caminho privado deve aparecer na saída de `check-ignore`. Para os dois caminhos públicos, o retorno esperado é **1**. A busca de cabeçalhos privados também deve retornar **1**, sem listar arquivos. Essa busca complementa a inspeção da lista de arquivos do commit.
+
+Confiram a Ficha 03 do README com as páginas 3 e 4 do PDF. Cada integrante registra seus comandos, resultados e conclusão. **Só passem ao bloco 2 quando ambos tiverem concluído a Etapa 1.** Abram então as entradas pessoais no [caderno da Etapa 2](/Users/anthony/Documents/banco-sertao-secure-vault/caderno/etapa-02-ca.md) e escrevam suas hipóteses antes da geração. Alternem o operador entre raiz e intermediária. Para a reprodução integral pelo segundo integrante, usem uma cópia nova e isolada do laboratório, preservando a hierarquia oficial.
+
+### 2. Abrir o terminal de PKI — executar no macOS
+
+O comando monta apenas `ca/`, desativa a rede e usa o UID/GID do operador. A senha será digitada no prompt oculto do OpenSSL nesse terminal.
+
+```sh
+PKI_IMAGE='python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7'
+
+docker --context desktop-linux run --rm -it --pull=never \
+  --network none --platform linux/arm64 \
+  --user "$(id -u):$(id -g)" \
+  --mount "type=bind,src=$PWD/ca,dst=/lab/ca" \
+  --workdir /lab "$PKI_IMAGE" bash
+```
+
+**Os blocos 3 a 7 são executados dentro desse Bash.** Colem um bloco por vez e leiam a saída antes de continuar. Se um comando falhar, parem naquele ponto. Para diagnosticar, basta trazer ao chat **o comando e a mensagem de erro**, preservando os arquivos existentes e omitindo segredos.
+
+### 3. Preparar o estado local das autoridades
+
+Este bloco se destina à **primeira criação**. A verificação inicial encerra a sessão se encontrar uma autoridade ou configuração no destino. Isso evita reiniciar índices e seriais em uma tentativa de retomada.
+
+```bash
+umask 077
+set -o noclobber
+set -o pipefail
+openssl version
+uname -m
+
+for destino in ca/raiz ca/intermediaria \
+  ca/configuracoes/comum.cnf ca/configuracoes/raiz.cnf \
+  ca/configuracoes/intermediaria.cnf; do
+  if [[ -e "$destino" || -L "$destino" ]]; then
+    printf 'Destino existente: %s. Preservado para inspeção.\n' "$destino"
+    exit 1
+  fi
+done
+
+for autoridade in raiz intermediaria; do
+  base="ca/$autoridade"
+  mkdir -m 700 "$base" || exit 1
+  mkdir -m 700 "$base"/{private,certs,csr,newcerts,crl} || exit 1
+  : > "$base/index.txt" || exit 1
+  printf '1000\n' > "$base/serial" || exit 1
+  printf '1000\n' > "$base/crlnumber" || exit 1
+done
+```
+
+**Esperado:** OpenSSL `3.5.9`, arquitetura `aarch64` e dois estados independentes. `index.txt` começa vazio. `1000` é hexadecimal. Cada emissor controla sua própria sequência de certificados e CRLs.
+
+### 4. Escrever as configurações públicas do OpenSSL
+
+O primeiro arquivo reúne as regras comuns. Os outros dois selecionam o diretório de cada autoridade. A raiz usa o perfil `ca_intermediaria` ao assinar a CSR. A URL de CRL nesse perfil identifica **a CRL da raiz**, pois é a raiz que pode revogar a intermediária.
+
+```bash
+cat > ca/configuracoes/comum.cnf <<'EOF'
+[ ca ]
+default_ca = emissora
+
+[ emissora ]
+dir               = $estado
+database          = $dir/index.txt
+new_certs_dir     = $dir/newcerts
+certificate       = $dir/certs/ca.crt
+private_key       = $dir/private/ca.key.pem
+serial            = $dir/serial
+crlnumber         = $dir/crlnumber
+default_md        = sha384
+policy            = identidade
+copy_extensions   = none
+
+[ identidade ]
+commonName = supplied
+
+[ req ]
+distinguished_name = nome
+default_md = sha384
+utf8 = yes
+string_mask = utf8only
+
+[ nome ]
+commonName = Nome da autoridade
+
+[ ca_raiz ]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+
+[ ca_intermediaria ]
+basicConstraints = critical,CA:TRUE,pathlen:0
+keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+crlDistributionPoints = URI:http://app.banco-sertao.lab:8080/crl/raiz.crl
+EOF
+
+for autoridade in raiz intermediaria; do
+  printf 'estado = /lab/ca/%s\n.include /lab/ca/configuracoes/comum.cnf\n' \
+    "$autoridade" > "ca/configuracoes/$autoridade.cnf" || exit 1
+done
+```
+
+**Esperado:** três `.cnf` sem segredos. O prazo de atualização da CRL será escolhido e justificado na Etapa 4. O endereço destinado às futuras folhas é `http://app.banco-sertao.lab:8080/crl/intermediaria.crl`.
+
+### 5. Gerar a chave e emitir a raiz
+
+`genpkey` gera a chave EC na curva `secp384r1` e protege o arquivo com AES-256-CBC. Digitem uma senha exclusiva do laboratório quando o OpenSSL pedir e confirmem no próprio terminal. **Não usem `cat` na chave, `set -x`, gravação de terminal nem senha na linha de comando.**
+
+```bash
+R=ca/raiz
+I=ca/intermediaria
+
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:secp384r1 \
+  -aes-256-cbc > "$R/private/ca.key.pem"
+```
+
+Aguardem o retorno bem-sucedido. Se a entrada da senha for cancelada, a shell poderá ter criado um arquivo vazio. Nesse caso, parem para inspecionar o estado.
+
+O próximo comando usa uma única referência UTC para calcular o aniversário de **20 anos civis** e o de **10 anos civis**. `req -x509` autoassina a raiz e solicitará a senha da chave.
+
+```bash
+instante=$(date -u '+%Y-%m-%d %H:%M:%S UTC')
+inicio=$(date -u -d "$instante" '+%Y%m%d%H%M%SZ')
+fim_raiz=$(date -u -d "$instante +20 years" '+%Y%m%d%H%M%SZ')
+fim_inter=$(date -u -d "$instante +10 years" '+%Y%m%d%H%M%SZ')
+printf 'UTC: início=%s fim_raiz=%s fim_intermediaria=%s\n' \
+  "$inicio" "$fim_raiz" "$fim_inter"
+
+openssl req -new -x509 -utf8 -sha384 \
+  -config ca/configuracoes/raiz.cnf -extensions ca_raiz \
+  -key "$R/private/ca.key.pem" -subj '/CN=Banco Sertão Root CA' \
+  -not_before "$inicio" -not_after "$fim_raiz" \
+  > "$R/certs/ca.crt"
+
+openssl x509 -in "$R/certs/ca.crt" -noout \
+  -subject -issuer -dates -fingerprint -sha256 -nameopt utf8
+```
+
+**Esperado:** sujeito e emissor `Banco Sertão Root CA`. Comparem as datas impressas pelo certificado com as calculadas. Registrem a impressão digital pública.
+
+### 6. Gerar a intermediária, conferir a CSR e assinar
+
+Troquem o operador. A intermediária também usará chave cifrada. A primeira solicitação de senha cria a proteção dessa chave. A segunda desbloqueia a mesma chave para assinar sua CSR.
+
+```bash
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:secp384r1 \
+  -aes-256-cbc > "$I/private/ca.key.pem"
+
+openssl req -new -utf8 -sha384 \
+  -config ca/configuracoes/intermediaria.cnf \
+  -key "$I/private/ca.key.pem" \
+  -subj '/CN=Banco Sertão Intermediate CA' \
+  > "$I/csr/intermediaria.csr"
+
+openssl req -in "$I/csr/intermediaria.csr" \
+  -verify -noout -subject -nameopt utf8
+```
+
+**Antes de assinar:** confirmem o nome da intermediária e a verificação bem-sucedida da assinatura da CSR. Agora o responsável pela **raiz** digita a senha da raiz. O OpenSSL mostra o pedido e solicita confirmação para assinar e gravar a emissão.
+
+```bash
+openssl ca -config ca/configuracoes/raiz.cnf \
+  -extensions ca_intermediaria -md sha384 -notext \
+  -startdate "$inicio" -enddate "$fim_inter" \
+  -in "$I/csr/intermediaria.csr" -out "$I/certs/ca.crt"
+
+openssl x509 -in "$I/certs/ca.crt" -noout \
+  -serial -subject -issuer -dates -nameopt utf8
+
+cat "$R/index.txt"
+printf 'Próximo serial da raiz: '; cat "$R/serial"
+printf 'Emissões da intermediária: '; wc -l < "$I/index.txt"
+```
+
+**Esperado na primeira emissão:** certificado intermediário com serial `1000`, uma linha válida no índice da raiz, próximo serial `1001` e zero emissões no índice da intermediária. **Se o índice da raiz já registrar a emissão e algo falhar depois, parem nesse ponto.** O registro e a cópia em `ca/raiz/newcerts/` permitem investigar sem assinar novamente.
+
+### 7. Validar a cadeia, as chaves e as permissões
+
+Cada integrante deve executar e interpretar a verificação. `-trusted` fornece a raiz como única âncora. `-x509_strict` aplica a validação estrita e `-check_ss_sig` confere também a assinatura da raiz.
+
+```bash
+openssl x509 -in "$R/certs/ca.crt" -noout -text -nameopt utf8
+openssl x509 -in "$I/certs/ca.crt" -noout -text -nameopt utf8
+
+openssl verify -x509_strict -check_ss_sig -show_chain \
+  -trusted "$R/certs/ca.crt" "$I/certs/ca.crt"
+
+stat -c '%a %n' "$R/private" "$I/private" \
+  "$R/private/ca.key.pem" "$I/private/ca.key.pem"
+```
+
+| Conferência | Resultado esperado |
+|---|---|
+| Algoritmos | Curva `secp384r1` ou `P-384` e assinatura `ecdsa-with-SHA384` em ambos |
+| Raiz | Autoemitida, validade de 20 anos, `CA:TRUE`, Basic Constraints e Key Usage críticos |
+| Intermediária | Emitida pela raiz, validade de 10 anos, `CA:TRUE, pathlen:0`, Basic Constraints e Key Usage críticos |
+| Usos e identificadores | `Certificate Sign` e `CRL Sign` em ambos. AKI da intermediária igual ao SKI da raiz |
+| Cadeia | `ca/intermediaria/certs/ca.crt: OK`, com intermediária na profundidade 0 e raiz na profundidade 1 |
+| Permissões | Diretórios privados `700` e arquivos das chaves `600` |
+
+Para provar que cada certificado contém a chave pública correspondente à sua chave privada, comparem as impressões da representação pública em DER. O primeiro comando de cada iteração pede a senha local. Os pipelines imprimem apenas os hashes.
+
+```bash
+for base in "$R" "$I"; do
+  da_chave=$(openssl pkey -in "$base/private/ca.key.pem" \
+    -pubout -outform DER | sha256sum) || break
+  do_cert=$(openssl x509 -in "$base/certs/ca.crt" -pubkey -noout |
+    openssl pkey -pubin -outform DER | sha256sum) || break
+  if [[ "$da_chave" != "$do_cert" ]]; then
+    printf 'DIVERGÊNCIA em %s\n' "$base"
+    break
+  fi
+  printf '%s: chave pública correspondente, SHA-256 %s\n' "$base" "${do_cert%% *}"
+done
+```
+
+**Esperado:** duas correspondências, uma por autoridade. Guardem as saídas públicas de `x509`, `verify`, `stat` e as impressões no caderno ou como evidências revisadas. Encerrem o contêiner com `exit`. Os arquivos persistem em `ca/` no Mac. Na futura configuração do Nginx, montem somente os arquivos necessários ao servidor. A confirmação dos volumes efetivos ocorrerá quando ele existir.
+
+### 8. Conferir no Mac e preparar o commit somente após a aprovação
+
+De volta ao macOS, confiram também as permissões no sistema que guarda os arquivos.
+
+```sh
+stat -f '%OLp %N' ca/{raiz,intermediaria}/private \
+  ca/{raiz,intermediaria}/private/ca.key.pem
+git check-ignore -v --no-index ca/{raiz,intermediaria}/private/ca.key.pem
+git ls-files -- ca/raiz ca/intermediaria
+git status --short
+```
+
+**Esperado:** `700` e `600` também no Mac, ambas as chaves ignoradas, e `git ls-files` sem saída para os estados privados. Se qualquer valor divergir, registrem a divergência antes de aprovar a etapa.
+
+Cada integrante completa sua entrada com data, operador, comandos efetivamente executados, evidências e conclusão. Atualizem `docs/STATUS.md`, `docs/MATRIZ_CONFORMIDADE.md`, `README.md` e a declaração de apoio em `docs/USO_DE_IA.md`. Para disponibilizar **somente os dois certificados públicos**, usem a pasta que o `.gitignore` já prevê. O `noclobber` preserva cópias preexistentes.
+
+```sh
+mkdir -p ca/publica
+( set -C; cat ca/raiz/certs/ca.crt > ca/publica/raiz.crt ) &&
+( set -C; cat ca/intermediaria/certs/ca.crt > ca/publica/intermediaria.crt )
+```
+
+**Somente após as validações e os dois registros individuais**, façam a revisão final. Se houver evidências sanitizadas em arquivos separados, adicionem cada uma pelo nome.
+
+```sh
+git add -- ca/configuracoes/{comum,raiz,intermediaria}.cnf \
+  ca/publica/{raiz,intermediaria}.crt \
+  README.md docs/{STATUS,MATRIZ_CONFORMIDADE,USO_DE_IA}.md \
+  docs/diagramas/pki.md caderno/{etapa-01-ambiente,etapa-02-ca}.md
+
+git diff --cached --check
+git diff --cached --name-only
+git grep --cached -IlE -e '[-]{5}BEGIN ([A-Z0-9]+ )*PRIVATE KEY[-]{5}'
+git diff --cached
+```
+
+A busca de cabeçalhos privados deve retornar **1**, sem nomes de arquivos. Depois de ler o conteúdo integral do índice e confirmar que tudo é público ou sanitizado, encerrem a Etapa 2 com o commit local:
+
+```sh
+git commit -m "feat(pki): establish root and intermediate certificate authorities"
+git log -1 --format='%h %s'
+git status --short --branch
+```

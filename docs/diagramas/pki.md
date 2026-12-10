@@ -1,28 +1,25 @@
 # Hierarquia PKI da Ficha 03
 
-**Execução 04:** raiz e intermediária emitidas e conferidas. Folhas e CRLs aguardam execução. As setas de assinatura ligam cada emissor ao certificado que ele assina.
-
 ```mermaid
 flowchart TD
-    subgraph R["Etapa 2 · guarda da raiz, offline simulada"]
-        KR["Chave raiz cifrada"] -->|autoassina| RC["Banco Sertão Root CA · âncora"]
-    end
-    subgraph I["Etapa 2 · estado próprio da intermediária"]
-        KI["Chave intermediária"] -->|assina a CSR| CSR["CSR da intermediária"]
-        IC["Banco Sertão Intermediate CA · pathlen 0"]
-    end
-    RC -->|assina com a chave raiz| IC
-    CSR -->|chave pública e identidade| IC
-    IC -->|emite na etapa 3| S["Certificado do servidor · chave no servidor"]
-    IC -->|emite na etapa 3| A["Certificados administrativos · chaves nos clientes"]
-    IC -->|emite na etapa 3| D["Cliente descartável · revogação na etapa 4"]
-    KR -.->|assina| RL["CRL da raiz · revogação da intermediária"]
-    KI -.->|assina| IL["CRL da intermediária · revogação de folhas"]
-    RL --> HTTP["Publicação futura de CRLs · porta 8080"]
-    IL --> HTTP
+    R["CA raiz · P-384 · 20 anos"] -->|assina| I["CA intermediária · P-384 · 10 anos · pathlen 0"]
+    I --> S["Servidor · 0x1000 · serverAuth"]
+    I --> A["Anthony · 0x1001 · clientAuth"]
+    I --> L["Letícia · 0x1002 · clientAuth"]
+    I --> D["Descartável · 0x1003 · revogado"]
+    R -->|assina| RL["raiz.crl · 0x1000"]
+    I -->|assina| IL["intermediaria.crl · 0x1001 · inclui 0x1003"]
+    RL --> H["CDPs HTTP · app.banco-sertao.lab:8080/crl/"]
+    IL --> H
+    RL --> B["Bundle de CRLs em PEM"]
+    IL --> B
+    B --> N["Nginx · 8443 · autenticação de /admin"]
+    S -->|folha e intermediária| N
 ```
 
-## Roteiro da dupla
+O CDP da intermediária aponta para `raiz.crl`. As quatro folhas apontam para `intermediaria.crl`. A raiz é a âncora. As chaves das autoridades e dos clientes ficam fora do contêiner. A única chave privada montada no Nginx corresponde ao serial 0x1000. Consulte os [certificados e listas públicos da emissão](../../ca/publica/etapas-03-04/) e o [roteiro de operação](../../execucao-servidor-https.txt).
+
+## Roteiro histórico da Etapa 2
 
 1. Concluir e registrar as duas verificações pessoais da Etapa 1. Antes da primeira operação da Etapa 2, cada integrante registra sua própria hipótese, hora e autoria. Para uma reprodução independente, usar uma cópia nova do laboratório. Preservar a hierarquia escolhida para o servidor.
 2. Projetar dois arquivos públicos de configuração em `ca/configuracoes/`, um por emissor. Usar os diretórios locais `ca/raiz/` e `ca/intermediaria/`, cada qual com `private/ca.key.pem`, `certs/ca.crt`, `csr/`, `newcerts/`, `crl/`, `index.txt`, `serial` e `crlnumber`. O índice registra emissões e revogações. Os dois contadores hexadecimais controlam, respectivamente, a próxima emissão e a próxima CRL de cada autoridade.

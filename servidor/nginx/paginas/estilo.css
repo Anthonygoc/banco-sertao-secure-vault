@@ -1,0 +1,8 @@
+:root { font: 110%/1.6 system-ui, sans-serif; color: #122c45; background: #f7f8fa; }
+body { margin: 0; }
+header { background: #122c45; color: white; padding: 1rem max(6vw, 1rem); font-weight: 700; }
+main { margin: clamp(3rem, 10vh, 8rem) max(6vw, 1rem); max-width: 38rem; }
+.contexto { color: #4c6071; }
+h1 { font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.1; margin: .4em 0; }
+a { display: inline-block; margin-top: 1rem; background: #173d60; color: white; padding: .65rem 1rem; border-radius: .3rem; }
+a:focus-visible { outline: 3px solid #876120; outline-offset: 3px; }

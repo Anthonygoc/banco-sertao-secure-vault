@@ -56,3 +56,7 @@
 ## 8. Reteste (quando aplicável)
 
 *(Registrar comandos e resultados após correção.)*
+
+### Revisão automática de 10/12/2026
+
+Isolamento, integridade e download após reinício real do contêiner Flask passaram. [Auditoria consolidada](../docs/AUDITORIA.md)

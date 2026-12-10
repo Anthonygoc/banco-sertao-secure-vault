@@ -1,0 +1,48 @@
+{
+  "services": {
+    "nginx": {
+      "networks": {
+        "default": null,
+        "vault_app_internal": null
+      }
+    },
+    "app": {
+      "build": {
+        "context": "./app"
+      },
+      "platform": "linux/arm64",
+      "env_file": [
+        "./.vault-private/app.env"
+      ],
+      "environment": {
+        "VAULT_DB": "/dados/usuarios.sqlite3"
+      },
+      "volumes": [
+        "vault_app_data:/dados"
+      ],
+      "networks": [
+        "vault_app_internal"
+      ],
+      "restart": "unless-stopped",
+      "init": true,
+      "read_only": true,
+      "tmpfs": [
+        "/tmp:rw,noexec,nosuid,size=32m,mode=1777"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ]
+    }
+  },
+  "networks": {
+    "vault_app_internal": {
+      "internal": true
+    }
+  },
+  "volumes": {
+    "vault_app_data": {}
+  }
+}

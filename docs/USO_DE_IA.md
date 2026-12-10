@@ -31,3 +31,49 @@
 **09/12/2026 — Codex, Execução 02.** A equipe pediu construção e validação das autoridades conforme a modalidade autorizada. O apoio compreendeu conferência do ambiente, explicação dos perfis, roteiro de inspeção e diagrama da hierarquia proposta. Limite da revisão: um caminho ignorado pelo Git não comprova permissões de arquivo nem isolamento dos futuros volumes. Essas propriedades dependem da execução da dupla e da inspeção das montagens reais.
 
 **Execução 04 — Codex.** A equipe pediu revisão da hierarquia emitida e procedimentos para folhas e revogação. O agente conferiu o enunciado, certificados públicos, cadeia, índice e permissões e preparou orientação para execução pessoal. A inspeção pública permite conferir a assinatura da cadeia. A proteção por senha e a correspondência com as chaves guardadas dependem das verificações relatadas pela dupla. Cada integrante deve registrar suas próprias evidências e avaliação crítica.
+
+**10/12/2026 — Codex, Execução 07.** A equipe pediu consolidação dos certificados e CRLs, orientação para Nginx, mTLS e testes da Ficha 03. O agente revisou artefatos públicos, preparou Compose, configuração, HTML e roteiro, iniciou o serviço e fez verificações técnicas locais. O primeiro mapeamento da página inicial passou no teste de sintaxe mas devolveu HTTP 500. A revisão corrigiu a rota e o reteste obteve HTTP 200. O scanner apontou o prazo inicial de HSTS; após ajuste, a auditoria foi repetida. Declarar no relatório o alcance deste apoio e distinguir as verificações do agente das evidências individuais. A avaliação crítica de cada integrante continua pendente.
+
+**10/12/2026 — Execução 08, Codex.** A equipe pediu atualização do relato de Safari/mTLS, interpretação do scanner e apoio à Etapa 6. O agente cotejou a página 2 do PDF, o relatório anterior e a configuração do Nginx, organizou a documentação e o roteiro de trabalho individual. A falha do teste de retomada, isoladamente, não comprova a causa. O relato sobre PKCS#12 confirma a solução prática, mas não identifica os algoritmos usados. A equipe deve registrar no relatório o uso efetivo e sua própria análise crítica.
+
+**Etapa 6, bloco 1 — implementação assistida e revisão.** O Codex abriu os
+arquivos vazios no WebStorm e orientou as dependências, as instruções do
+Dockerfile, o ponto de entrada Gunicorn e a rota Flask. A equipe relatou ter
+preenchido os arquivos e construído a imagem. O agente revisou o conteúdo
+salvo, testou o HTTP interno e fixou em requirements.txt as versões obtidas
+da imagem. A lista original permitia resoluções diferentes em builds futuros.
+A verificação automática cobre somente a rota inicial. Cabe a cada integrante
+registrar sua execução e avaliação crítica para o relatório.
+
+**Programação em dupla, serviços da Etapa 6.** O Codex abriu banco.py e
+senhas.py vazios no WebStorm e sugeriu assinaturas e responsabilidades para
+as funções de persistência e de Argon2id. A escrita dos corpos das funções
+cabe à dupla. Esta entrada registra a orientação, sem atribuir execução de
+testes ou resultados aos integrantes.
+
+**Revisão de banco.py e senhas.py.** A equipe informou o salvamento da
+estrutura inicial. O Codex leu os módulos e executou verificações automáticas
+em contêiner temporário, com os fontes montados para leitura. A revisão
+identificou que a coluna criado_em exige um valor no INSERT. A orientação
+seguinte abrange inserção parametrizada, consulta e verificação de senha.
+
+**Revisão das quatro funções de usuários e senhas.** A equipe informou que
+escreveu as funções. O Codex revisou o SQL e a verificação Argon2id, escreveu
+e executou uma verificação descartável com dados sintéticos. Abriu no WebStorm
+os arquivos de edição das rotas e da interface e orientou sua integração.
+
+**Revisão consolidada solicitada pela dupla.** O Codex releu o enunciado,
+retestou os serviços de usuários com SQLite temporário e dados sintéticos,
+consultou rotas locais, comparou CRLs públicas e executou a regressão TLS.
+A revisão encontrou o nome senha.js abrangido pelo padrão de exclusão de
+segredos e renomeou o arquivo vazio para visibilidade.js. O apoio às etapas
+seguintes consistiu em orientação conceitual. A verificação de serviços
+isolados não comprova autenticação no navegador nem calibração.
+
+### Implementação de referência gerada pelo ChatGPT
+
+Os arquivos da aplicação, templates, sessão, cofre, benchmark e testes foram fornecidos como código de referência pelo ChatGPT e instalados pelo roteiro local. Não constituem autoria individual da dupla. O enunciado documentado permite IA para dúvidas conceituais; a incorporação desse código à entrega exige autorização adicional do professor. Registrar separadamente revisão crítica, execução real e evidências individuais. Nenhuma hipótese ou resultado humano foi gerado pelo instalador.
+
+### Auditoria de 10/12/2026
+
+Pedido resumido da equipe: revisar a implementação instalada, conferir benchmark e segredos, testar persistência e transporte, preparar checkpoint e roteiro. O Codex executou a auditoria técnica no Mac da equipe e redigiu a consolidação. O teste de “reinício” do instalador criava outra instância Flask no mesmo processo. A auditoria acrescentou o teste por HTTPS com reinício real. O roteiro antigo da etapa 5 dependia do HTML estático e do Compose anterior à integração. Foram atualizadas a verificação da página e a seleção dos serviços, com validação silenciosa da configuração para proteger os segredos. A decisão do professor sobre a incorporação do código de referência segue pendente.

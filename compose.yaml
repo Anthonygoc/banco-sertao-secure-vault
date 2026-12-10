@@ -1,0 +1,58 @@
+name: banco-sertao-secure-vault
+services:
+  nginx:
+    image: nginx@sha256:839a46320b970364a4b36235bc6460ebd59ef390e04aee23c55ade270301fc5c
+    platform: linux/arm64
+    pull_policy: never
+    ports:
+      - "127.0.0.1:8443:8443"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - type: bind
+        source: ./servidor/nginx/nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./servidor/nginx/paginas
+        target: /srv/paginas
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./ca/lab04/servidor/chave.key
+        target: /etc/tls/servidor.key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./ca/lab04/servidor/fullchain.pem
+        target: /etc/tls/fullchain.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./ca/publica/raiz.crt
+        target: /etc/tls/raiz.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./ca/publica/intermediaria.crt
+        target: /etc/tls/intermediaria.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./ca/lab04/listas/nginx-crls.pem
+        target: /etc/tls/crls.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./tmp/etapa05/crl
+        target: /srv/crl
+        read_only: true
+        bind:
+          create_host_path: false

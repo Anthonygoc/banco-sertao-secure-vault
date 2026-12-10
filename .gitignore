@@ -103,3 +103,16 @@ kek.*
 /ca/publica/*
 !/ca/publica/raiz.crt
 !/ca/publica/intermediaria.crt
+
+# Cópias públicas das etapas 3 e 4, identificadas individualmente.
+!/ca/publica/etapas-03-04/
+/ca/publica/etapas-03-04/*
+!/ca/publica/etapas-03-04/anthony.crt
+!/ca/publica/etapas-03-04/descartavel.crt
+!/ca/publica/etapas-03-04/intermediaria.crl
+!/ca/publica/etapas-03-04/leticia.crt
+!/ca/publica/etapas-03-04/raiz.crl
+!/ca/publica/etapas-03-04/servidor.crt
+
+# Segredos e backups locais do aplicativo
+/.vault-private/

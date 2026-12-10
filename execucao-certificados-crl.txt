@@ -1,0 +1,405 @@
+#!/bin/zsh
+# BANCO SERTÃO • FICHA 03 • CERTIFICADOS E REVOGAÇÃO
+# Uso no macOS: zsh execucao-certificados-crl.txt <operação> [argumentos]
+# Sem argumentos, exibe os comandos em ordem. A partir de qualquer terminal,
+# o script localiza o workspace pela pasta deste TXT.
+#
+# macOS executa as operações, cópias públicas, Docker e curl. O texto entregue
+# a pki ou consultar é Bash DENTRO do Docker. Cada chamada abre um contêiner
+# ARM64 temporário da mesma imagem, com terminal interativo para as senhas.
+# Executar uma etapa por vez. A primeira falha encerra a operação com erro.
+# Em emissão parcial, conferir index.txt, serial e newcerts da intermediária.
+# Retomar só os IDs pendentes. Preservar os arquivos da operação incompleta.
+# Nunca digitar senha na linha de comando. Usar somente os prompts do OpenSSL.
+
+set -eu
+setopt pipefail noclobber
+cd -- "${0:A:h}"
+
+uso() {
+cat <<'GUIA'
+BLOCOS NO macOS • executar na raiz do projeto, no terminal indicado.
+Em cada terminal, definir uma vez:
+  p() { zsh ./execucao-certificados-crl.txt "$@"; }
+
+1. Em cada Mac, após registrar individualmente a hipótese da Etapa 3:
+  p conferir
+   Abre o Docker, verifica arquitetura, versão exata e cadeia. Sem senha.
+
+2. Gerar cada identidade na máquina que custodiará sua chave:
+   Mac do serviço:     p gerar servidor descartavel
+   Mac de Anthony:     p gerar anthony
+   Mac de Letícia:     p gerar leticia
+   O descartável fica sob a guarda do operador do laboratório. Em Mac
+   compartilhado, cada titular executa seu comando e digita sua senha.
+   Servidor: sem senha, chave protegida em 600. Clientes: escolher e confirmar
+   uma senha por chave; informar a mesma senha na criação da respectiva CSR.
+
+3. No Mac da CA, reunir as quatro CSRs em ca/lab04/emissao:
+  p preparar-emissao
+   Em um único Mac, estes são os quatro comandos:
+  p receber servidor ca/lab04/servidor/servidor.csr
+  p receber anthony ca/lab04/anthony/anthony.csr
+  p receber leticia ca/lab04/leticia/leticia.csr
+  p receber descartavel ca/lab04/descartavel/descartavel.csr
+   Entre Macs, trazer somente ID.csr e ajustar o caminho de origem. Comparar o
+   SHA-256 exibido na origem e na recepção antes de assinar. Sem senha.
+  p emitir servidor anthony leticia descartavel
+   Cada emissão pede a senha da intermediária. Os perfis fixam os usos, o CDP
+   e os SANs autorizados. A assinatura atualiza o índice e avança o serial.
+   Anotar os quatro seriais e a impressão SHA-256 do descartável no caderno.
+
+4. Cada titular recebe somente ID.crt, inclusive no Mac do serviço.
+   Os certificados emitidos estão em ca/lab04/emissao no Mac da CA.
+   Comandos no Mac de cada titular (ajustar a origem se transferida):
+  p instalar servidor ca/lab04/emissao/servidor.crt
+  p instalar anthony ca/lab04/emissao/anthony.crt
+  p instalar leticia ca/lab04/emissao/leticia.crt
+  p instalar descartavel ca/lab04/emissao/descartavel.crt
+   A pasta ca/publica deve conter
+   as duas autoridades conferidas. Sem senha para a cópia.
+   Mac do serviço:     p validar servidor descartavel
+   Mac de Anthony:     p validar anthony
+   Mac de Letícia:     p validar leticia
+   Servidor: sem senha. Cada cliente usa a senha da chave para comparação e
+   exportação. Escolher e confirmar outra senha para proteger seu PKCS#12.
+   Na inspeção do pacote, informar a senha de exportação. Guardar o pacote
+   localmente. No Mac, a futura importação pelo Acesso às Chaves usa essa senha.
+   Conferir cadeia, datas e extensões nas saídas. O servidor deve passar para
+   o domínio principal e um subdomínio; esperar erros 62 para nome fora do
+   wildcard e 26 para finalidade sslclient. O fullchain contém dois certificados
+   PEM na ordem servidor, intermediária. Cada identidade cliente passa em
+   sslclient. Registrar evidências pessoais sanitizadas no caderno, STATUS
+   e matriz; só então iniciar a Etapa 4 e registrar a hipótese prévia.
+
+5. No Mac da CA:
+  p listas-iniciais
+   Senhas da raiz e da intermediária para assinar as CRLs. Conferir emissores,
+   assinatura, números e intervalo de 24 h. Exigir OK para os três clientes.
+  p revogar
+   Digitar a impressão PÚBLICA do descartável anotada na emissão. Usar a
+   senha da intermediária quando solicitada. A revogação é permanente.
+  p lista-atual
+   Senha da intermediária. Em caso de falha após revogar, verificar o índice
+   antes de continuar; prosseguir pela lista atual sem repetir a revogação.
+  p verificar-listas
+   Sem senha. Esperar serial do descartável na lista, erro 23 para ele e OK
+   para Anthony e Letícia. Listas válidas por 24 h limitam o uso de dados
+   antigos. Renovar antes do vencimento e imediatamente após revogar.
+   O PEM conjunto fica reservado à configuração futura do Nginx.
+
+6. Mac da CA, terminal A (manter aberto durante o teste):
+  p publicar
+   Apenas duas CRLs públicas em DER, em http://app.banco-sertao.lab:8080/crl/.
+   Mac da CA, terminal B, a partir da raiz do projeto:
+  zsh ./execucao-certificados-crl.txt provar-http
+   Sem senha. Exigir HTTP 200 e igualdade byte a byte em ambas as URLs.
+   Encerrar o servidor temporário com Ctrl+C no terminal A. Cada integrante
+   registra comandos reais, horários, serial, resultados e conclusão.
+GUIA
+}
+if (( $# == 0 )); then uso; exit 0; fi
+IMG=python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+BASE="$PWD"
+W="$BASE/ca/lab04"
+umask 077
+
+pki() {
+  local bloco="$1"
+  shift
+  docker --context desktop-linux run --rm -it --pull never --network none --platform linux/arm64 \
+    --user "$(id -u):$(id -g)" "$@" "$IMG" bash -euo pipefail -c "umask 077
+set -C
+$bloco"
+}
+
+falhar() { print -u2 -r -- "$*"; exit 1; }
+novo() { [[ ! -e "$1" && ! -L "$1" ]] || falhar "Destino existente: $1"; }
+id_valido() {
+  case "$1" in servidor|anthony|leticia|descartavel) ;; *) falhar "ID inválido: $1" ;; esac
+}
+# Somente entradas públicas identificadas. O redirecionamento usa noclobber.
+copiar_publico() {
+  local origem="$1" destino="$2"
+  [[ -f "$origem" && ! -L "$origem" && ! -L "$destino" ]] || falhar "Origem ou destino inválido."
+  local rotulo=CERTIFICATE
+  [[ "$operacao" != receber ]] || rotulo="CERTIFICATE REQUEST"
+  # Aceitar um único bloco PEM público completo, sem material concatenado.
+  awk -v tipo="$rotulo" '
+    NR == 1 && $0 == "-----BEGIN " tipo "-----" { aberto=1; next }
+    aberto && $0 == "-----END " tipo "-----" { aberto=0; fim=1; next }
+    aberto && /^[A-Za-z0-9+\/=]+$/ { next }
+    { erro=1 }
+    END { exit (erro || !fim) }
+  ' "$origem" || falhar "Esperado um único PEM público de tipo $rotulo."
+  if [[ -f "$destino" ]] && cmp -s "$origem" "$destino"; then
+    print -r -- "Cópia pública já conferida: $destino"
+  else
+    novo "$destino"
+    cat -- "$origem" > "$destino"
+  fi
+  shasum -a 256 "$destino"
+}
+
+gerar() {
+mkdir -p "$W"
+mkdir -m 700 "$W/$ID"
+pki '
+case "$ID" in
+  servidor) cn=app.banco-sertao.lab ;;
+  anthony) cn="Anthony Admin" ;;
+  leticia) cn="Leticia Admin" ;;
+  descartavel) cn="Cliente Descartavel" ;;
+  *) exit 1 ;;
+esac
+cifra=(-aes-256-cbc)
+san=()
+if [[ $ID == servidor ]]; then
+  cifra=()
+  san=(-addext "subjectAltName=DNS:app.banco-sertao.lab,DNS:*.app.banco-sertao.lab")
+fi
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:secp384r1 "${cifra[@]}" -out chave.key
+openssl req -new -sha384 -key chave.key -subj "/CN=$cn" "${san[@]}" -out "$ID.csr"
+openssl req -in "$ID.csr" -verify -noout -text
+' -e ID="$ID" -v "$W/$ID:/titular" -w /titular
+shasum -a 256 "$W/$ID/$ID.csr"
+}
+
+emitir() {
+pki '
+case "$ID" in
+  servidor) cn=app.banco-sertao.lab; uso=serverAuth ;;
+  anthony) cn="Anthony Admin"; uso=clientAuth ;;
+  leticia) cn="Leticia Admin"; uso=clientAuth ;;
+  descartavel) cn="Cliente Descartavel"; uso=clientAuth ;;
+  *) exit 1 ;;
+esac
+test ! -e "$ID.crt" && test ! -L "$ID.crt" || exit 1
+# Conferir o próximo destino antes de qualquer atualização ordinária da CA.
+exec 9</lab/ca/intermediaria
+flock -n 9
+read -r proximo < /lab/ca/intermediaria/serial
+[[ $proximo =~ ^[[:xdigit:]]+$ ]]
+destino="/lab/ca/intermediaria/newcerts/$proximo.pem"
+[[ ! -e $destino && ! -L $destino ]]
+if cut -f4 /lab/ca/intermediaria/index.txt | grep -Fxi "$proximo"; then exit 1; fi
+openssl req -in "$ID.csr" -verify -noout
+test "$(openssl req -in "$ID.csr" -noout -subject -nameopt RFC2253)" = "subject=CN=$cn"
+openssl req -in "$ID.csr" -pubkey -noout | openssl pkey -pubin -text -noout | grep -Fx "ASN1 OID: secp384r1"
+openssl verify -x509_strict -check_ss_sig -trusted /pub/raiz.crt /lab/ca/intermediaria/certs/ca.crt
+cmp /pub/intermediaria.crt /lab/ca/intermediaria/certs/ca.crt || {
+  test "$(openssl x509 -in /pub/intermediaria.crt -noout -fingerprint -sha256)" = "$(openssl x509 -in /lab/ca/intermediaria/certs/ca.crt -noout -fingerprint -sha256)"
+}
+cat > /tmp/folha.cnf <<EXT
+[folha]
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature
+extendedKeyUsage=$uso
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid:always
+crlDistributionPoints=URI:http://app.banco-sertao.lab:8080/crl/intermediaria.crl
+EXT
+inicio=$(date -u +%Y%m%d%H%M%SZ)
+prazo="+90 days"
+if [[ $ID == servidor ]]; then
+  echo "subjectAltName=DNS:app.banco-sertao.lab,DNS:*.app.banco-sertao.lab" >> /tmp/folha.cnf
+  prazo="+1 year"
+fi
+fim=$(date -u -d "${inicio:0:8} ${inicio:8:2}:${inicio:10:2}:${inicio:12:2} UTC $prazo" +%Y%m%d%H%M%SZ)
+openssl ca -batch -config /lab/ca/configuracoes/intermediaria.cnf -md sha384 -notext \
+  -startdate "$inicio" -enddate "$fim" -extfile /tmp/folha.cnf -extensions folha -in "$ID.csr" -out "$ID.crt"
+openssl x509 -in "$ID.crt" -noout -text -fingerprint -sha256
+emitido() { openssl x509 -in "$ID.crt" -noout "$@"; }
+for campo in startdate enddate; do
+  data=$(emitido "-$campo")
+  esperado=$inicio
+  if [[ $campo == enddate ]]; then esperado=$fim; fi
+  test "$(date -u -d "${data#*=}" +%Y%m%d%H%M%SZ)" = "$esperado"
+done
+uso_tls=sslclient
+if [[ $ID == servidor ]]; then uso_tls=sslserver; fi
+openssl verify -x509_strict -purpose "$uso_tls" -trusted /pub/raiz.crt -untrusted /pub/intermediaria.crt "$ID.crt"
+test "$(emitido -serial)" = "serial=$proximo"
+test "$(emitido -subject -nameopt RFC2253)" = "subject=CN=$cn"
+emitido -text > /tmp/emitido.txt
+grep -F "Signature Algorithm: ecdsa-with-SHA384" /tmp/emitido.txt
+grep -F "ASN1 OID: secp384r1" /tmp/emitido.txt
+grep -F "CA:FALSE" /tmp/emitido.txt
+grep -F "Digital Signature" /tmp/emitido.txt
+grep -F "URI:http://app.banco-sertao.lab:8080/crl/intermediaria.crl" /tmp/emitido.txt
+grep -F "Subject Key Identifier:" /tmp/emitido.txt
+grep -F "Authority Key Identifier:" /tmp/emitido.txt
+if [[ $ID == servidor ]]; then
+  grep -Fx "DNS:app.banco-sertao.lab, DNS:*.app.banco-sertao.lab" < <(emitido -ext subjectAltName | sed "s/^[[:space:]]*//")
+fi
+' -e ID="$ID" -v "$W/emissao:/emissao" -w /emissao \
+  -v "$BASE/ca/configuracoes:/lab/ca/configuracoes:ro" \
+  -v "$BASE/ca/intermediaria:/lab/ca/intermediaria" -v "$BASE/ca/publica:/pub:ro"
+}
+
+validar() {
+pki '
+verificar=(openssl verify -x509_strict -trusted /pub/raiz.crt -untrusted /pub/intermediaria.crt)
+rejeitar() {
+  local codigo="$1"; shift
+  if saida=$("$@" 2>&1); then exit 1; fi
+  echo "$saida"
+  grep -q "error $codigo at 0 depth" <<< "$saida"
+}
+openssl pkey -in chave.key -pubout -outform DER -out /tmp/chave.der
+openssl x509 -in "$ID.crt" -pubkey -noout | openssl pkey -pubin -outform DER -out /tmp/cert.der
+cmp /tmp/chave.der /tmp/cert.der
+sha256sum /tmp/{chave,cert}.der
+if [[ $ID == servidor ]]; then
+  for nome in app.banco-sertao.lab api.app.banco-sertao.lab; do
+    "${verificar[@]}" -purpose sslserver -verify_hostname "$nome" servidor.crt
+  done
+  rejeitar 62 "${verificar[@]}" -purpose sslserver -verify_hostname a.b.app.banco-sertao.lab servidor.crt
+  rejeitar 26 "${verificar[@]}" -purpose sslclient servidor.crt
+  cat servidor.crt /pub/intermediaria.crt > fullchain.pem
+  openssl crl2pkcs7 -nocrl -certfile fullchain.pem | openssl pkcs7 -print_certs -noout
+else
+  "${verificar[@]}" -purpose sslclient "$ID.crt"
+  [[ ! -e "$ID.p12" && ! -L "$ID.p12" ]]
+  openssl pkcs12 -export -inkey chave.key -in "$ID.crt" -certfile /pub/intermediaria.crt -name "$ID" -out "$ID.p12"
+  openssl pkcs12 -in "$ID.p12" -info -noout
+fi
+' -e ID="$ID" -v "$W/$ID:/titular" -w /titular -v "$BASE/ca/publica:/pub:ro"
+}
+gerar_crl() {
+  pki '
+    exec 9<"/lab/ca/$CA"
+    flock -n 9
+    test ! -L "$NOME.pem"
+    test ! -e "$NOME.pem"
+    printf ".include /lab/ca/configuracoes/%s.cnf\n[lista]\nauthorityKeyIdentifier=keyid:always\n" "$CA" > /tmp/crl.cnf
+    openssl ca -config /tmp/crl.cnf -crlexts lista -gencrl -crlhours 24 -md sha384 -out "$NOME.pem"
+    openssl crl -in "$NOME.pem" -CAfile "/pub/$CA.crt" -verify -noout
+    openssl crl -in "$NOME.pem" -noout -issuer -lastupdate -nextupdate -crlnumber -text
+  ' -e CA="$1" -e NOME="$2" -v "$W/listas:/listas" -w /listas \
+    -v "$BASE/ca/configuracoes:/lab/ca/configuracoes:ro" \
+    -v "$BASE/ca/$1:/lab/ca/$1" -v "$BASE/ca/publica:/pub:ro"
+}
+consultar() {
+  pki "$1" -v "$W/listas:/listas" -w /listas -v "$W/emissao:/folhas:ro" -v "$BASE/ca/publica:/pub:ro"
+}
+antes() {
+consultar '
+cat raiz.pem intermediaria-inicial.pem > /tmp/crls.pem
+openssl verify -x509_strict -purpose sslclient -crl_check_all -CRLfile /tmp/crls.pem \
+  -trusted /pub/raiz.crt -untrusted /pub/intermediaria.crt /folhas/{descartavel,anthony,leticia}.crt
+openssl x509 -in /folhas/descartavel.crt -noout -subject -issuer -serial -fingerprint -sha256
+'
+}
+
+revogar() {
+pki '
+exec 9</lab/ca/intermediaria
+flock -n 9
+cert=/folhas/descartavel.crt
+test "$(openssl x509 -in "$cert" -noout -subject -nameopt RFC2253)" = "subject=CN=Cliente Descartavel"
+fp=$(openssl x509 -in "$cert" -noout -fingerprint -sha256)
+read -r -p "Impressão SHA-256 do descartável registrada na emissão: " esperado
+test "$esperado" = "${fp#*=}"
+serie=$(openssl x509 -in "$cert" -noout -serial)
+registrado="/lab/ca/intermediaria/newcerts/${serie#*=}.pem"
+test "$fp" = "$(openssl x509 -in "$registrado" -noout -fingerprint -sha256)"
+openssl ca -config /lab/ca/configuracoes/intermediaria.cnf -revoke "$cert" -crl_reason cessationOfOperation
+' -v "$W/emissao:/folhas:ro" -v "$BASE/ca/configuracoes:/lab/ca/configuracoes:ro" \
+  -v "$BASE/ca/intermediaria:/lab/ca/intermediaria"
+}
+
+verificar_listas() {
+consultar '
+inicial=$(openssl crl -in intermediaria-inicial.pem -noout -crlnumber)
+atual=$(openssl crl -in intermediaria-atual.pem -noout -crlnumber)
+(( ${atual#*=} > ${inicial#*=} ))
+serie=$(openssl x509 -in /folhas/descartavel.crt -noout -serial)
+openssl crl -in intermediaria-atual.pem -text -noout | grep -Ei "Serial Number: ${serie#*=}$"
+cat raiz.pem intermediaria-atual.pem > nginx-crls.pem
+verificar=(openssl verify -x509_strict -purpose sslclient -crl_check_all -CRLfile nginx-crls.pem -trusted /pub/raiz.crt -untrusted /pub/intermediaria.crt)
+if saida=$("${verificar[@]}" /folhas/descartavel.crt 2>&1); then exit 1; fi
+echo "$saida"
+grep -q "error 23 at 0 depth lookup: certificate revoked" <<< "$saida"
+"${verificar[@]}" /folhas/{anthony,leticia}.crt
+mkdir -m 700 http
+mkdir http/crl
+openssl crl -in raiz.pem -outform DER -out http/crl/raiz.crl
+openssl crl -in intermediaria-atual.pem -outform DER -out http/crl/intermediaria.crl
+'
+}
+
+publicar() {
+[[ -d "$W/listas/http/crl" ]]
+local esperado real
+esperado=$(printf '%s\n' crl crl/intermediaria.crl crl/raiz.crl)
+real=$(cd "$W/listas/http" && find . -mindepth 1 | sed 's|^./||' | LC_ALL=C sort)
+[[ "$real" == "$esperado" ]]
+for nome in raiz intermediaria; do
+  [[ -f "$W/listas/http/crl/$nome.crl" && ! -L "$W/listas/http/crl/$nome.crl" ]]
+done
+[[ ! -L "$W/listas/http" && ! -L "$W/listas/http/crl" ]]
+docker --context desktop-linux run --rm --pull never --platform linux/arm64 \
+  --user "$(id -u):$(id -g)" -p 127.0.0.1:8080:8080 -v "$W/listas/http:/publico:ro" \
+  "$IMG" python -m http.server 8080 --directory /publico
+}
+
+provar_http() {
+(
+  set -eu
+  umask 077
+  W="$PWD/ca/lab04"
+  prova=$(mktemp -d "$W/http-check.XXXXXXXX")
+  for nome in raiz intermediaria; do
+    resposta=$(curl --fail --silent --show-error --noproxy '*' --resolve app.banco-sertao.lab:8080:127.0.0.1 \
+      -w '%{http_code}' "http://app.banco-sertao.lab:8080/crl/$nome.crl" -o "$prova/$nome.crl")
+    print -r -- "HTTP $resposta /crl/$nome.crl"
+    [[ $resposta == 200 ]]
+    cmp "$prova/$nome.crl" "$W/listas/http/crl/$nome.crl"
+    shasum -a 256 "$prova/$nome.crl"
+  done
+)
+}
+
+operacao="$1"
+shift
+case "$operacao" in
+  conferir)
+    git check-ignore -q ca/lab04/anthony/chave.key
+    git check-ignore -q ca/lab04/leticia/leticia.p12
+    pki '
+      test "$(uname -m)" = aarch64
+      v=$(openssl version)
+      echo "$v"
+      [[ $v == "OpenSSL 3.5.9 "* ]]
+      openssl verify -x509_strict -check_ss_sig -trusted /pub/raiz.crt /pub/intermediaria.crt
+    ' -v "$BASE/ca/publica:/pub:ro"
+    ;;
+  preparar-emissao) mkdir -p "$W"; mkdir -m 700 "$W/emissao" ;;
+  receber|instalar)
+    (( $# == 2 )) || falhar "Informar ID e caminho do arquivo público."
+    ID="$1"; id_valido "$ID"
+    if [[ $operacao == receber ]]; then
+      copiar_publico "$2" "$W/emissao/$ID.csr"
+    else
+      copiar_publico "$2" "$W/$ID/$ID.crt"
+    fi ;;
+  gerar|emitir|validar)
+    (( $# > 0 )) || falhar "Informar um ou mais IDs."
+    for ID in "$@"; do id_valido "$ID"; done
+    for ID in "$@"; do "$operacao"; done ;;
+  listas-iniciais)
+    mkdir -m 700 "$W/listas"
+    gerar_crl raiz raiz
+    gerar_crl intermediaria intermediaria-inicial
+    antes ;;
+  verificar-iniciais) antes ;;
+  lista-raiz) gerar_crl raiz raiz ;;
+  lista-intermediaria-inicial) gerar_crl intermediaria intermediaria-inicial ;;
+  revogar) antes; revogar ;;
+  lista-atual) gerar_crl intermediaria intermediaria-atual ;;
+  verificar-listas) verificar_listas ;;
+  publicar) publicar ;;
+  provar-http) provar_http ;;
+  *) falhar "Operação desconhecida. Executar sem argumentos para consultar o guia." ;;
+esac
