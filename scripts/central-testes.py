@@ -393,10 +393,13 @@ def summary(n):
     if filled:
         return ("Ficha com todos os campos preenchidos por operador selecionado: " + ", ".join(sorted(filled))
                 + ". Conferir a cronologia, as evidências e a conclusão no caderno.")
-    if n == 1:
-        return ("Equipe relata rejeição por curl e OpenSSL e alerta no Safari para a folha vencida. "
-                "Faltam vincular evidências individuais, identificar a folha do reteste no Safari e confirmar a rodada de SAN.")
-    return "Demonstração, correção e reteste individuais aguardam conferência no caderno."
+    item = ciclo()[n - 1]
+    return (f"Controle defensivo — {item['controle']}. {item['resultado']}\n"
+            f"Experimento — {item['experimento']}. {item['pendencia']}")
+
+
+def ciclo():
+    return json.loads((OUT / "ciclo/resultados.json").read_text())
 
 
 def sources(n):
@@ -411,6 +414,7 @@ def sources(n):
     }
     if n == 1:
         paths[n].extend(sorted((OUT / "observacoes").glob("*.md")))
+    paths[n].append(ciclo()[n - 1]["evidencia"])
     return [str(p) for p in paths[n] if Path(p).is_file()]
 
 
@@ -452,7 +456,11 @@ def report():
     current = history()
     if not current:
         print("Consulta ao relatório histórico. A data, a branch e o commit abaixo identificam a execução.")
-        print((OUT / "relatorio.md").read_text())
+        print((OUT / "relatorio.md").read_text().partition("## Experimentos e registros individuais")[0])
+        print("Ciclo defensivo de 10/12/2026 · base ba98af0 · execução automatizada")
+        for n, item in enumerate(ciclo(), 1):
+            print(f"\n{n:02} · {TOPICS[n][0]}\n{summary(n)}\nEvidência · {item['evidencia']}")
+        print(manual_progress())
         return
     branch, commit = identity()
     lines = ["# Banco Sertão — Secure Vault", "", "IFMT · Engenharia da Computação · Anthony e Letícia", "",

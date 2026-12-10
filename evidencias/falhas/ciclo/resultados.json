@@ -1,0 +1,58 @@
+[
+  {
+    "numero": "01",
+    "controle": "Comprovado",
+    "experimento": "Parcialmente comprovado",
+    "resultado": "curl 8.23 e OpenSSL aceitaram a folha válida, recusaram a expirada e a de SAN divergente e voltaram a aceitar a válida. OpenSSL distinguiu erros 10 e 62. O curl do macOS retornou 4 antes do handshake com as opções solicitadas.",
+    "pendencia": "No Safari, observar vencimento e SAN em conexões novas. Após cada correção, correlacionar domínio, porta, horário e impressão SHA-256 da folha exibida com a folha válida. Vincular as observações de cada titular.",
+    "evidencia": "evidencias/falhas/ciclo/01.md"
+  },
+  {
+    "numero": "02",
+    "controle": "Comprovado",
+    "experimento": "Pendente de demonstração supervisionada",
+    "resultado": "As duas intermediárias disponíveis têm CA:TRUE, pathlen:0 e usos críticos de assinatura de certificados e CRLs. Ambas as cadeias válidas passaram em modo comum e estrito. A raiz de ensaio explicita pathlen:1 e a raiz principal não declara esse limite.",
+    "pendencia": "Comparar clientes diante de uma intermediária permissiva no ensaio supervisionado e retestar a cadeia restrita. Os artefatos disponíveis não incluem essa intermediária.",
+    "evidencia": "evidencias/falhas/ciclo/02.md"
+  },
+  {
+    "numero": "03",
+    "controle": "Comprovado",
+    "experimento": "Pendente de demonstração supervisionada",
+    "resultado": "As duas CRLs públicas tiveram assinatura confirmada. Com verificação de toda a cadeia e finalidade clientAuth, Anthony e Letícia passaram offline. O descartável foi recusado com erro 23.",
+    "pendencia": "Cronometrar a revogação até a recusa em /admin, registrar a atualização da lista e o acesso de controle com identidade autorizada.",
+    "evidencia": "evidencias/falhas/ciclo/03.md"
+  },
+  {
+    "numero": "04",
+    "controle": "Comprovado",
+    "experimento": "Pendente de demonstração supervisionada",
+    "resultado": "As quatro combinações AES-GCM e P-256/P-384 negociaram TLS 1.3. O servidor recusou TLS 1.0–1.2, oferta exclusiva de ChaCha20 e grupo exclusivo X25519. O scanner arquivado apontou serial de dois bytes e retomada por ID/ticket inconclusiva.",
+    "pendencia": "Comparar os relatórios do ambiente isolado com perfil legado e após a correção.",
+    "evidencia": "evidencias/falhas/ciclo/04.md"
+  },
+  {
+    "numero": "05",
+    "controle": "Comprovado",
+    "experimento": "Pendente de demonstração supervisionada",
+    "resultado": "Medianas por operação em lotes sintéticos: MD5 538,0 ns e SHA-256 525,5 ns. As 480 medições históricas de Argon2id incluem 240 hashes e 240 verificações. No perfil 128 MiB, t=3, p=1, as medianas foram 279,505 e 286,839 ms.",
+    "pendencia": "Registrar individualmente as taxas comparativas do exercício supervisionado do PDF e o reteste. O microbenchmark mede o custo da função sobre uma entrada fixa.",
+    "evidencia": "evidencias/falhas/ciclo/05.md"
+  },
+  {
+    "numero": "06",
+    "controle": "Comprovado",
+    "experimento": "Pendente de demonstração supervisionada",
+    "resultado": "Em 256 arquivos sintéticos foram recuperadas 256 DEKs distintas de 256 bits, 256 nonces de dados e 256 de envelope distintos em cada conjunto. A suíte confirmou isolamento e rejeição de adulteração sem entrega dos bytes.",
+    "pendencia": "Concluir a demonstração supervisionada da relação entre as mensagens com nonce repetido e o reteste corrigido.",
+    "evidencia": "evidencias/falhas/ciclo/06.md"
+  },
+  {
+    "numero": "07",
+    "controle": "Comprovado",
+    "experimento": "Pendente de demonstração supervisionada",
+    "resultado": "A suíte Flask confirmou Secure, HttpOnly, SameSite=Lax e Max-Age, recusou tokens alterados e expirados e rejeitou o token após logout. Os valores de cookies, tokens e chaves ficaram em memória.",
+    "pendencia": "Documentar a observação supervisionada da sessão desprotegida e a comparação após a correção. Ocultar valores também na evidência pessoal do navegador.",
+    "evidencia": "evidencias/falhas/ciclo/07.md"
+  }
+]

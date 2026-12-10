@@ -57,3 +57,13 @@
 ## 8. Reteste
 
 *(Registrar verificação confirmando remoção/não utilização de esquemas fracos na aplicação principal.)*
+
+## Ciclo defensivo de 10/12/2026
+
+Operador: automação local por Codex. Horários, comandos e observações sanitizadas constam do [registro da execução](../evidencias/falhas/ciclo/05.md).
+
+**Controle defensivo — Comprovado.** Medianas por operação em lotes sintéticos: MD5 538,0 ns e SHA-256 525,5 ns. As 480 medições históricas de Argon2id incluem 240 hashes e 240 verificações. No perfil 128 MiB, t=3, p=1, as medianas foram 279,505 e 286,839 ms.
+
+**Experimento — Pendente de demonstração supervisionada.** Registrar individualmente as taxas comparativas do exercício supervisionado do PDF e o reteste. O microbenchmark mede o custo da função sobre uma entrada fixa.
+
+[Gráfico comparativo](../evidencias/falhas/ciclo/hashes.svg) · [Tabela e método](../evidencias/falhas/ciclo/05.md)

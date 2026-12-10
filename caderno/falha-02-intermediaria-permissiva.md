@@ -57,3 +57,11 @@
 ## 8. Reteste
 
 *(Registrar comandos e resultados após restauração.)*
+
+## Ciclo defensivo de 10/12/2026
+
+Operador: automação local por Codex. Horários, comandos e observações sanitizadas constam do [registro da execução](../evidencias/falhas/ciclo/02.md).
+
+**Controle defensivo — Comprovado.** As duas intermediárias disponíveis têm CA:TRUE, pathlen:0 e usos críticos de assinatura de certificados e CRLs. Ambas as cadeias válidas passaram em modo comum e estrito. A raiz de ensaio explicita pathlen:1 e a raiz principal não declara esse limite.
+
+**Experimento — Pendente de demonstração supervisionada.** Comparar clientes diante de uma intermediária permissiva no ensaio supervisionado e retestar a cadeia restrita. Os artefatos disponíveis não incluem essa intermediária.

@@ -93,3 +93,7 @@ A equipe pediu a revisão das sete telas da central, do README, da matriz final 
 ### Preparação da candidata local
 
 Pedido da equipe em 10/12/2026: selecionar documentação, central e evidências para integração ao checkpoint seguro. O Codex preparou a seleção e ajustou a consulta histórica da central para preservar o commit de origem das medições. A autorização da equipe para preparar um commit local é distinta da decisão do professor sobre incorporar o código assistido à entrega. A publicação no GitHub depende ainda da autorização final da equipe.
+
+### Ciclo defensivo de conclusão das experiências
+
+A equipe pediu conferência dos artefatos disponíveis, comparativo de custos de hash e atualização das evidências. O Codex executou os controles locais em 10/12/2026. O curl nativo falhou antes do handshake com as opções TLS pedidas. O controle foi repetido com o curl da imagem local em loopback isolado. Os arquivos do ciclo identificam os testes automatizados e preservam as pendências individuais e a decisão acadêmica sobre o código assistido.

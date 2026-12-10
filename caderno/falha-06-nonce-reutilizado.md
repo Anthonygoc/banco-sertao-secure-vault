@@ -57,3 +57,11 @@
 ## 8. Reteste
 
 *(Registrar comandos e resultados demonstrando cifrados independentes com nonces distintos após a correção.)*
+
+## Ciclo defensivo de 10/12/2026
+
+Operador: automação local por Codex. Horários, comandos e observações sanitizadas constam do [registro da execução](../evidencias/falhas/ciclo/06.md).
+
+**Controle defensivo — Comprovado.** Em 256 arquivos sintéticos foram recuperadas 256 DEKs distintas de 256 bits, 256 nonces de dados e 256 de envelope distintos em cada conjunto. A suíte confirmou isolamento e rejeição de adulteração sem entrega dos bytes.
+
+**Experimento — Pendente de demonstração supervisionada.** Concluir a demonstração supervisionada da relação entre as mensagens com nonce repetido e o reteste corrigido.

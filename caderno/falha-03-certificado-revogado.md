@@ -57,3 +57,11 @@
 ## 8. Reteste
 
 *(Registrar comandos e resultados confirmando acesso com o novo certificado e recusa do revogado.)*
+
+## Ciclo defensivo de 10/12/2026
+
+Operador: automação local por Codex. Horários, comandos e observações sanitizadas constam do [registro da execução](../evidencias/falhas/ciclo/03.md).
+
+**Controle defensivo — Comprovado.** As duas CRLs públicas tiveram assinatura confirmada. Com verificação de toda a cadeia e finalidade clientAuth, Anthony e Letícia passaram offline. O descartável foi recusado com erro 23.
+
+**Experimento — Pendente de demonstração supervisionada.** Cronometrar a revogação até a recusa em /admin, registrar a atualização da lista e o acesso de controle com identidade autorizada.

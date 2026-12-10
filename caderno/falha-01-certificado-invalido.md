@@ -61,3 +61,11 @@
 ## Evidência disponível na candidata
 
 A equipe relatou rejeição da folha expirada por curl e OpenSSL e alerta no Safari. A central identificou a folha vencida em 9443 em uma conexão de 10/12/2026 às 11h33. Falta correlacionar a folha vista pelo Safari com o reteste, completar a comparação de SAN e registrar as rodadas individuais. O procedimento experimental fica na branch local `falha-01-certificado`, commit `7121e1b`. [Observação automatizada](../evidencias/falhas/observacoes/20261210T113306016308.md)
+
+## Ciclo defensivo de 10/12/2026
+
+Operador: automação local por Codex. Horários, comandos e observações sanitizadas constam do [registro da execução](../evidencias/falhas/ciclo/01.md).
+
+**Controle defensivo — Comprovado.** curl 8.23 e OpenSSL aceitaram a folha válida, recusaram a expirada e a de SAN divergente e voltaram a aceitar a válida. OpenSSL distinguiu erros 10 e 62. O curl do macOS retornou 4 antes do handshake com as opções solicitadas.
+
+**Experimento — Parcialmente comprovado.** No Safari, observar vencimento e SAN em conexões novas. Após cada correção, correlacionar domínio, porta, horário e impressão SHA-256 da folha exibida com a folha válida. Vincular as observações de cada titular.

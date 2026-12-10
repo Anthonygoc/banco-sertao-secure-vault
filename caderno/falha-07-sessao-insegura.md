@@ -57,3 +57,11 @@
 ## 8. Reteste
 
 *(Registrar comandos e resultados confirmando tráfego cifrado, atributos do cookie no navegador e rejeição de token adulterado.)*
+
+## Ciclo defensivo de 10/12/2026
+
+Operador: automação local por Codex. Horários, comandos e observações sanitizadas constam do [registro da execução](../evidencias/falhas/ciclo/07.md).
+
+**Controle defensivo — Comprovado.** A suíte Flask confirmou Secure, HttpOnly, SameSite=Lax e Max-Age, recusou tokens alterados e expirados e rejeitou o token após logout. Os valores de cookies, tokens e chaves ficaram em memória.
+
+**Experimento — Pendente de demonstração supervisionada.** Documentar a observação supervisionada da sessão desprotegida e a comparação após a correção. Ocultar valores também na evidência pessoal do navegador.

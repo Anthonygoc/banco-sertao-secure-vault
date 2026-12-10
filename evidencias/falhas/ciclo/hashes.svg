@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="660" height="241" preserveAspectRatio="xMinYMin meet" viewBox="0 0 660 241" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="660" height="241"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-241)" style="clip-path: url(#clip)">
+		<g transform="">
+			<text x="12" y="215" style="font-family: Helvetica-Bold; font-size: 17px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,430) scale(1,-1)">Tempo mediano por operação</text>
+			<text x="12" y="194" style="font-family: Helvetica; font-size: 12px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,388) scale(1,-1)">Escala logarítmica em milissegundos</text>
+			<path d="M 110,45 L 110,164 Z" style="stroke: rgb(81%,85%,87%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="100.0" y="28" style="font-family: Helvetica; font-size: 10px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,56) scale(1,-1)">0,0001</text>
+			<path d="M 179,45 L 179,164 Z" style="stroke: rgb(81%,85%,87%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="169.0" y="28" style="font-family: Helvetica; font-size: 10px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,56) scale(1,-1)">0,001</text>
+			<path d="M 248,45 L 248,164 Z" style="stroke: rgb(81%,85%,87%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="238.0" y="28" style="font-family: Helvetica; font-size: 10px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,56) scale(1,-1)">0,01</text>
+			<path d="M 317,45 L 317,164 Z" style="stroke: rgb(81%,85%,87%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="307.0" y="28" style="font-family: Helvetica; font-size: 10px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,56) scale(1,-1)">0,1</text>
+			<path d="M 386,45 L 386,164 Z" style="stroke: rgb(81%,85%,87%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="376.0" y="28" style="font-family: Helvetica; font-size: 10px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,56) scale(1,-1)">1</text>
+			<path d="M 455,45 L 455,164 Z" style="stroke: rgb(81%,85%,87%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="445.0" y="28" style="font-family: Helvetica; font-size: 10px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,56) scale(1,-1)">10</text>
+			<path d="M 524,45 L 524,164 Z" style="stroke: rgb(81%,85%,87%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="514.0" y="28" style="font-family: Helvetica; font-size: 10px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,56) scale(1,-1)">100</text>
+			<path d="M 593,45 L 593,164 Z" style="stroke: rgb(81%,85%,87%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="583.0" y="28" style="font-family: Helvetica; font-size: 10px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,56) scale(1,-1)">1000</text>
+			<text x="12" y="146" style="font-family: Helvetica-Bold; font-size: 13px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,292) scale(1,-1)">MD5</text>
+			<circle cx="160.42148297760292" cy="150" r="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(12%,45%,52%); fill-rule: evenodd;"/>
+			<text x="170.42148297760292" y="146" style="font-family: Helvetica; font-size: 12px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,292) scale(1,-1)">0,000538 ms</text>
+			<text x="12" y="104" style="font-family: Helvetica-Bold; font-size: 13px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,208) scale(1,-1)">SHA256</text>
+			<circle cx="159.71726087852008" cy="108" r="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(12%,45%,52%); fill-rule: evenodd;"/>
+			<text x="169.71726087852008" y="104" style="font-family: Helvetica; font-size: 12px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,208) scale(1,-1)">0,000525 ms</text>
+			<text x="12" y="62" style="font-family: Helvetica-Bold; font-size: 13px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,124) scale(1,-1)">Argon2id</text>
+			<circle cx="554.8008744615142" cy="66" r="5" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(12%,45%,52%); fill-rule: evenodd;"/>
+			<text x="564.8008744615142" y="62" style="font-family: Helvetica; font-size: 12px;fill: rgb(8%,19%,29%); stroke:none;" transform="translate(0,124) scale(1,-1)">279,505 ms</text>
+		</g>
+	</g>
+</svg>

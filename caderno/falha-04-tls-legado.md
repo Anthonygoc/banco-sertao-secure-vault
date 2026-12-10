@@ -57,3 +57,11 @@
 ## 8. Reteste
 
 *(Registrar comandos `testssl.sh` e `s_client` confirmando recusa de qualquer versão abaixo do TLS 1.3.)*
+
+## Ciclo defensivo de 10/12/2026
+
+Operador: automação local por Codex. Horários, comandos e observações sanitizadas constam do [registro da execução](../evidencias/falhas/ciclo/04.md).
+
+**Controle defensivo — Comprovado.** As quatro combinações AES-GCM e P-256/P-384 negociaram TLS 1.3. O servidor recusou TLS 1.0–1.2, oferta exclusiva de ChaCha20 e grupo exclusivo X25519. O scanner arquivado apontou serial de dois bytes e retomada por ID/ticket inconclusiva.
+
+**Experimento — Pendente de demonstração supervisionada.** Comparar os relatórios do ambiente isolado com perfil legado e após a correção.
