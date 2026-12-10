@@ -1,0 +1,59 @@
+# Caderno de Laboratório — Falha 01: Certificado Expirado ou SAN Errado
+
+> **Regra do enunciado (PDF, Pág. 2):** Executar isoladamente após versão estável salva no Git, seguindo: **hipótese escrita antes → execução → evidência → correção → reteste**.  
+> **Como injetar:** Emitir certificado com datas vencidas e outro com SAN diferente do domínio acessado.  
+> **Evidência esperada:** Erro em `curl`, navegador e `openssl s_client`, com mensagens diferentes.  
+> **Diretório isolado previsto:** `falhas/01-certificado-invalido/` (ou branch isolada).
+
+---
+
+## 1. Identificação
+
+- **Falha:** 01 — Certificado expirado ou SAN errado
+- **Data e hora:** `____/____/2026 às ____:____`
+- **Responsável pela execução:** `[ ] Anthony   [ ] Letícia`
+
+---
+
+## 2. Hipótese Anterior à Execução
+
+*(Escrever antes de executar os comandos e antes de injetar a falha.)*
+
+---
+
+## 3. Comandos Utilizados
+
+```bash
+# Registrar os comandos exatos para injeção e testes em curl, navegador e openssl s_client
+```
+
+---
+
+## 4. Resultados Observados
+
+*(Descrever as mensagens de erro distintas observadas em cada cliente para certificado expirado e SAN errado.)*
+
+---
+
+## 5. Evidências
+
+*(Incluir saídas e referenciar capturas em `evidencias/`, mascarando quaisquer segredos.)*
+
+---
+
+## 6. Conclusão
+
+- **A hipótese se confirmou?** `( ) Sim   ( ) Não   ( ) Parcialmente`
+- **Justificativa:** *(Explicar por quê e qual proteção cada validação garante.)*
+
+---
+
+## 7. Correção
+
+*(Descrever como a configuração válida da Ficha 03 foi restaurada.)*
+
+---
+
+## 8. Reteste
+
+*(Registrar comandos e resultados confirmando que `curl`, navegador e `s_client` voltaram a validar corretamente.)*
