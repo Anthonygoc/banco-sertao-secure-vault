@@ -6,7 +6,7 @@ Anthony e Letícia · Ficha 03 · Entrega prevista em 10/12/2026 às 18h
 
 O Banco Sertão é um cofre de arquivos sintéticos. O titular entra com sua conta para enviar e baixar documentos. O administrador usa um certificado pessoal para acessar uma área separada. O projeto permite demonstrar no laboratório o que acontece quando uma dessas proteções falha.
 
-**Situação em 10/12/2026.** O ciclo defensivo foi documentado sobre `ba98af0`, cujo pai é o checkpoint seguro `20dea3f`. A preparação experimental permanece na branch `falha-01-certificado`. A central registrou **15/15 controles defensivos aprovados** na branch de ensaio, commit `7121e1b`. A Falha 01 tem evidência parcial. As Falhas 02–07 e os registros individuais permanecem pendentes. [Relatório final por requisito](docs/RELATORIO_FINAL.md) · [Roteiro presencial](docs/apresentacao/DEMONSTRACAO.md)
+**Situação em 10/12/2026.** O ciclo defensivo foi documentado sobre `ba98af0`, cujo pai é o checkpoint seguro `20dea3f`. A preparação experimental permanece na branch `falha-01-certificado`. A Central registrou **15/15 controles defensivos aprovados** na `main`, commit `c00e083`, e na execução anterior da branch de ensaio, commit `7121e1b`. A Falha 01 tem evidência parcial. As Falhas 02–07 e os registros individuais permanecem pendentes. [Relatório final por requisito](docs/RELATORIO_FINAL.md) · [Roteiro presencial](docs/apresentacao/DEMONSTRACAO.md)
 
 ## Arquitetura e identidade
 
@@ -35,6 +35,8 @@ flowchart TD
 **Arquivos.** Cada upload recebe uma chave de dados (DEK) de 256 bits. A biblioteca `cryptography` usa AES-GCM para cifrar o arquivo e para proteger a DEK sob uma chave mestra (KEK), com nonces independentes. O SQLite guarda o conteúdo cifrado, o envelope, os nonces e as tags. No download, o servidor filtra pelo dono e valida a integridade antes de entregar bytes. Nome e tamanho do arquivo continuam legíveis como metadados. [Serviço do cofre](app/services/cofre.py)
 
 ## Instalação e execução local
+
+Para estudar o código, os diagramas e os resultados, basta clonar o repositório. As chaves privadas das CAs, do servidor e dos clientes não acompanham o clone. Os certificados e as CRLs de `ca/publica/` documentam a instalação original.
 
 O ambiente documentado usa macOS Apple Silicon, Docker Desktop com Compose, Git, Python 3 e OpenSSL do Homebrew. As bibliotecas da aplicação são instaladas pela imagem Docker. A central usa a biblioteca padrão do Python. [Ambiente e versões](docs/DIAGNOSTICO_AMBIENTE.md) · [Dependências](app/requirements.txt)
 
@@ -100,7 +102,7 @@ Em ARM64, a dupla tem um conjunto de **12 combinações com 20 amostras por comb
 | 7a, 7b | Fonte de sessão igual ao checkpoint. Cookie, autenticação, expiração e logout passaram. |
 | 8a, 9a | Serviços app e nginx em execução. Checkpoint, ancestralidade e arquivos protegidos conferidos. |
 
-[Execução completa com horários, comandos e resultados](evidencias/falhas/automacao/20261210T113217581314-e1bb3ef2.json)
+[Execução completa na main validada](evidencias/falhas/automacao/20261210T125752335040-5f897e6d.json) · [Execução anterior na branch de ensaio](evidencias/falhas/automacao/20261210T113217581314-e1bb3ef2.json)
 
 ## Matriz dos experimentos
 

@@ -101,3 +101,7 @@ A equipe pediu conferência dos artefatos disponíveis, comparativo de custos de
 ## Refinamento da Central de Testes para apresentação no IFMT
 
 Anthony solicitou ao Codex o refinamento do terminal, da navegação e dos indicadores, preservando as evidências e os controles defensivos. O código de apresentação em `scripts/central-testes.py` recebeu assistência de IA. A revisão distinguiu a última execução parcial da bateria completa e vinculou as medições ao commit registrado no JSON. Os testes de navegação do Codex são verificações de interface e não contam como execução acadêmica individual.
+
+## Publicação para estudo da dupla
+
+A pedido da equipe, o Codex revisou a publicação privada da main, vinculou ao README a bateria defensiva já registrada e esclareceu o provisionamento de chaves em outro computador. Os resultados pertencem à execução identificada no JSON. A publicação para estudo não constitui aprovação acadêmica do código assistido por IA.
