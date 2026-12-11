@@ -85,3 +85,7 @@ Esses resultados são relatos da equipe. As verificações automáticas de trans
 ### Revisão automática de 10/12/2026
 
 Transporte, HSTS, publicação das listas e recusa por finalidade incorreta conferidos após a integração. [Auditoria consolidada](../docs/AUDITORIA.md)
+
+## Rodada manual de 11/12/2026
+
+Após a renovação, Anthony registrou HSTS de 180 dias e HTTP 200 na página pública. Em /admin, obteve 403 sem certificado, 200 com sua identidade e 400 com o descartável revogado (erro 23). A captura mostra a área administrativa no Safari. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

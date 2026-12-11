@@ -34,3 +34,15 @@ A tabela reúne as exigências das páginas 1–3 e os parâmetros da Ficha 03 d
 [bat]: ../evidencias/falhas/automacao/20261210T113217581314-e1bb3ef2.json
 
 **Fechamento da entrega.** Restam a decisão do professor sobre o código assistido, as comprovações pessoais das etapas e falhas indicadas na tabela e a arguição. Incorporar ao repositório somente a versão autorizada e as evidências pessoais revisadas quando a equipe efetivar a entrega no GitHub.
+
+## Rodada manual de 11/12/2026
+
+| Etapa | Evidência da rodada |
+| --- | --- |
+| 04 | As transcrições de Anthony registram o erro 12 de CRL expirada, a renovação das duas listas, assinaturas válidas e HTTP 200 nos dois pontos de distribuição. |
+| 05 | Após a renovação, Anthony registrou HSTS de 180 dias e HTTP 200 na página pública. Em /admin, obteve 403 sem certificado, 200 com sua identidade e 400 com o descartável revogado (erro 23). A captura mostra a área administrativa no Safari. |
+| 06 | Anthony relatou cadastro e login com a conta sintética. As capturas mostram o formulário no Safari e o cofre autenticado no Brave. O aviso de confiança do Brave permanece visível. |
+| 07 | O cofre exibiu sessão autenticada. Anthony confirmou o logout por relato, sem captura específica ou reteste documentado da rota protegida nesta rodada. |
+| 08 | O cofre passou de zero para um arquivo de 50 bytes. Os hashes SHA-256 coincidiram antes do reinício. A captura posterior mostra o arquivo listado. A prova de recuperação íntegra complementa as verificações anteriores de cifragem em repouso. |
+
+A bateria histórica aprovou 15/15 controles em `c00e083` em 10/12. A Central mostrava `1ba6d15` na rodada manual, com 0/7 experimentos integrais e 0/14 fichas individuais. A Falha 01 segue parcial, as Falhas 02–07 aguardam demonstração e o professor ainda precisa avaliar o uso de código assistido por IA. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

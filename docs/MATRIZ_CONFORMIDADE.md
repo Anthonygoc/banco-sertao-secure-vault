@@ -25,3 +25,15 @@
 | **Falha 07 — Cookie ou token desprotegido:** Remover `Secure`/`HttpOnly`, servir HTTP e emitir token sem HMAC | Pág. 2 | Experimento isolado em `falhas/07-sessao-insegura/` / branch dedicada | Cookie visível no Wireshark; token alterado aceito sem HMAC e rejeitado com HMAC | [Evidência defensiva](../evidencias/falhas/ciclo/07.md). A suíte Flask confirmou Secure, HttpOnly, SameSite=Lax e Max-Age, recusou tokens alterados e expirados e rejeitou o token após logout. Os valores de cookies, tokens e chaves ficaram em memória. | Pendente de demonstração supervisionada |
 | **Documentação e Caderno:** Entradas cronológicas em `caderno/`, justificativa de CRL, análise de IA em `docs/USO_DE_IA.md`, repositório sem segredos/dados reais | Pág. 1, Pág. 2 | Preenchimento contínuo durante execução pelos dois integrantes | Auditoria completa antes da entrega e publicação no GitHub | *A preencher após execução* | **Parcialmente comprovado.** Pendente |
 | **Arguição oral:** Execução individual de todas as etapas por Anthony e Letícia | Pág. 2 | Reprodução independente e ensaio das tarefas ao vivo | Capacidade demonstrada pelos dois alunos em laboratório | *A preencher após execução* | **Pendente de demonstração supervisionada.** Pendente |
+
+## Rodada manual de 11/12/2026
+
+| Etapa | Evidência da rodada |
+| --- | --- |
+| 04 | As transcrições de Anthony registram o erro 12 de CRL expirada, a renovação das duas listas, assinaturas válidas e HTTP 200 nos dois pontos de distribuição. |
+| 05 | Após a renovação, Anthony registrou HSTS de 180 dias e HTTP 200 na página pública. Em /admin, obteve 403 sem certificado, 200 com sua identidade e 400 com o descartável revogado (erro 23). A captura mostra a área administrativa no Safari. |
+| 06 | Anthony relatou cadastro e login com a conta sintética. As capturas mostram o formulário no Safari e o cofre autenticado no Brave. O aviso de confiança do Brave permanece visível. |
+| 07 | O cofre exibiu sessão autenticada. Anthony confirmou o logout por relato, sem captura específica ou reteste documentado da rota protegida nesta rodada. |
+| 08 | O cofre passou de zero para um arquivo de 50 bytes. Os hashes SHA-256 coincidiram antes do reinício. A captura posterior mostra o arquivo listado. A prova de recuperação íntegra complementa as verificações anteriores de cifragem em repouso. |
+
+A bateria histórica aprovou 15/15 controles em `c00e083` em 10/12. A Central mostrava `1ba6d15` na rodada manual, com 0/7 experimentos integrais e 0/14 fichas individuais. A Falha 01 segue parcial, as Falhas 02–07 aguardam demonstração e o professor ainda precisa avaliar o uso de código assistido por IA. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

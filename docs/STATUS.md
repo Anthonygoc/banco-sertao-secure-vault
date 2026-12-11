@@ -35,3 +35,9 @@
 | 05 | Hashes MD5 ou SHA-256 sem sal | `caderno/falha-05-hashes-inseguros.md` | `falhas/05-hashes-inseguros/` | Pendente |
 | 06 | Nonce reutilizado no AEAD | `caderno/falha-06-nonce-reutilizado.md` | `falhas/06-nonce-reutilizado/` | Pendente |
 | 07 | Cookie ou token desprotegido | `caderno/falha-07-sessao-insegura.md` | `falhas/07-sessao-insegura/` | Pendente |
+
+## Rodada manual de 11/12/2026
+
+Anthony documentou a recuperação após a expiração das CRLs, o controle de acesso administrativo e a recuperação do arquivo sintético. O logout consta como relato.
+
+A bateria histórica aprovou 15/15 controles em `c00e083` em 10/12. A Central mostrava `1ba6d15` na rodada manual, com 0/7 experimentos integrais e 0/14 fichas individuais. A Falha 01 segue parcial, as Falhas 02–07 aguardam demonstração e o professor ainda precisa avaliar o uso de código assistido por IA. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

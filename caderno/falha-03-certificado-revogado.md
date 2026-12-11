@@ -65,3 +65,7 @@ Operador: automação local por Codex. Horários, comandos e observações sanit
 **Controle defensivo — Comprovado.** As duas CRLs públicas tiveram assinatura confirmada. Com verificação de toda a cadeia e finalidade clientAuth, Anthony e Letícia passaram offline. O descartável foi recusado com erro 23.
 
 **Experimento — Pendente de demonstração supervisionada.** Cronometrar a revogação até a recusa em /admin, registrar a atualização da lista e o acesso de controle com identidade autorizada.
+
+## Rodada manual de 11/12/2026
+
+A recusa do cliente previamente revogado permaneceu efetiva após a renovação das listas. A medição entre revogar uma nova identidade e observar a primeira recusa online permanece pendente. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

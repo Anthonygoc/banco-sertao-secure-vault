@@ -133,3 +133,7 @@ calibração permanecem pendentes.
 ### Revisão automática de 10/12/2026
 
 Configuração ativa de 128 MiB, t=3 e p=1. Cadastro e login passaram. [Auditoria consolidada](../docs/AUDITORIA.md)
+
+## Rodada manual de 11/12/2026
+
+Anthony relatou cadastro e login com a conta sintética. As capturas mostram o formulário no Safari e o cofre autenticado no Brave. O aviso de confiança do Brave permanece visível. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

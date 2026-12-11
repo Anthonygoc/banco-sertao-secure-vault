@@ -1,0 +1,115 @@
+{
+  "nota": "Capturas reais fornecidas pelo operador. Recortes retiram partes alheias ao laboratório; redimensionamento não altera os resultados. A marca IFMT é reproduzida da apresentação existente. Os recortes adicionais de publicação usam coordenadas em pixels sobre o PNG do pacote (x, y, largura, altura).",
+  "capturas": [
+    {
+      "arquivo": "capturas/01-erro-crl-expirada.png",
+      "origem": "image(20261211-185120).webp",
+      "descricao": "Erro HTTP 400 exibido pelo Safari antes da renovação.",
+      "recorte": [
+        0,
+        45,
+        2047,
+        345
+      ],
+      "sha256_arquivo": "8b6394b980ae81cec9cd0232a95828257c739e00516d3b3c713503b52c3c84f8"
+    },
+    {
+      "arquivo": "capturas/02-login-restaurado.png",
+      "origem": "image(20261211-185850).webp",
+      "descricao": "Tela de login no Safari após renovar as CRLs.",
+      "recorte": [
+        111,
+        47,
+        1956,
+        1233
+      ],
+      "sha256_arquivo": "3d66af7a837ca16d18028cb590d93cf768d1986cdb9d6aca757ad5446653d91b"
+    },
+    {
+      "arquivo": "capturas/03-central-de-testes.png",
+      "origem": "image(20261211-185919).webp",
+      "descricao": "Central de Testes com 15/15 históricos e pendências explícitas.",
+      "recorte": [
+        72,
+        251,
+        1275,
+        766
+      ],
+      "sha256_arquivo": "cb30d0c0d2c25c5ebb704f1d5d083d23f3e9e2a3938c890c894cd51fb7cc025f"
+    },
+    {
+      "arquivo": "capturas/04-administracao-mtls.png",
+      "origem": "image(20261211-190010).webp",
+      "descricao": "Área administrativa aberta no Safari; mensagem de autenticação por certificado.",
+      "recorte": [
+        111,
+        47,
+        1956,
+        1233
+      ],
+      "sha256_arquivo": "74ddf2c7609edffb6811456fa867e613c7a7290b95f56b0ffb4820a99ed3aca8"
+    },
+    {
+      "arquivo": "capturas/05-cofre-autenticado.png",
+      "origem": "image(20261211-190459).webp",
+      "descricao": "Cofre do usuário de demonstração antes do envio; Brave exibe aviso de confiança.",
+      "recorte": [
+        0,
+        108,
+        2047,
+        1331
+      ],
+      "sha256_arquivo": "000e43caa39d11febf55b8a32bfbf94bafcc13e4ef06047706f079383ff64efc"
+    },
+    {
+      "arquivo": "capturas/06-upload-cifrado.png",
+      "origem": "image(20261211-190652).webp",
+      "descricao": "Arquivo recebido e cifrado, 50 bytes; aviso de confiança do Brave preservado.",
+      "recorte": [
+        0,
+        108,
+        2047,
+        1331
+      ],
+      "sha256_arquivo": "9c471fa30bb2003c87689eb27d5f8c094125db40cf24833f0426eadf06e98294"
+    },
+    {
+      "arquivo": "capturas/07-integridade-sha256.png",
+      "origem": "image(20261211-190910).webp",
+      "descricao": "Hashes iguais do original e do arquivo baixado. Recorte de publicação com os dois resultados de hash.",
+      "recorte": null,
+      "sha256_arquivo": "7277972782e96ceb57efe75b78bc4b834b02906d499f36db3906e1f86b1a2c4b",
+      "recorte_publicacao_xywh": [
+        1,
+        1,
+        915,
+        61
+      ]
+    },
+    {
+      "arquivo": "capturas/08-reinicio-flask.png",
+      "origem": "image(20261211-191620).webp",
+      "descricao": "Execução do comando docker compose restart app. Saída do Compose durante o reinício, com o prompt removido.",
+      "recorte": null,
+      "sha256_arquivo": "563c031d13918a0b25fb953a718327fe8d475d5c6d177125ae4d5bcd26869560",
+      "recorte_publicacao_xywh": [
+        26,
+        59,
+        920,
+        60
+      ]
+    },
+    {
+      "arquivo": "capturas/09-persistencia-cofre.png",
+      "origem": "image(20261211-191911).webp",
+      "descricao": "Arquivo ainda listado e sessão autenticada após reinício, conforme operador; aviso do Brave preservado.",
+      "recorte": [
+        0,
+        108,
+        2047,
+        1331
+      ],
+      "sha256_arquivo": "852366079d8a7d432ad1e83b2f0960f247722a40e6d797f36cb3253d818112d9"
+    }
+  ]
+}

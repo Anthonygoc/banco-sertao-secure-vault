@@ -105,3 +105,7 @@ Anthony solicitou ao Codex o refinamento do terminal, da navegação e dos indic
 ## Publicação para estudo da dupla
 
 A pedido da equipe, o Codex revisou a publicação privada da main, vinculou ao README a bateria defensiva já registrada e esclareceu o provisionamento de chaves em outro computador. Os resultados pertencem à execução identificada no JSON. A publicação para estudo não constitui aprovação acadêmica do código assistido por IA.
+
+## Rodada manual de 11/12/2026
+
+Anthony solicitou integrar o README ilustrado, revisar a privacidade e publicar a documentação. O Codex organizou o material fornecido, recortou dados locais nas imagens de terminal e distinguiu as capturas dos relatos. A avaliação acadêmica do código assistido permanece pendente. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

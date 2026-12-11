@@ -1,12 +1,82 @@
-# Banco Sertão — Secure Vault
+<div align="center">
+  <img src="evidencias/testes/2026-12-11/capturas/marca-ifmt.png" alt="Identidade visual do IFMT" width="260">
+  <h1>Banco Sertão — Secure Vault</h1>
+  <p><strong>Servidor Web Seguro e Laboratório de Falhas Controladas</strong></p>
+  <p>IFMT · Engenharia da Computação · Anthony e Letícia · Ficha 03</p>
+  <p><code>TLS 1.3</code> · <code>mTLS</code> · <code>Argon2id</code> · <code>HMAC-SHA-256</code> · <code>AES-256-GCM</code></p>
+  <p><a href="#demonstração-visual">Demonstração</a> · <a href="#resultados-da-validação">Resultados</a> · <a href="#instalação-e-execução-local">Execução</a> · <a href="#matriz-dos-experimentos">Laboratório</a></p>
+</div>
 
-**IFMT · Engenharia da Computação · Projeto de Segurança de Dados**
+---
 
-Anthony e Letícia · Ficha 03 · Entrega prevista em 10/12/2026 às 18h
+## Sobre o projeto
 
-O Banco Sertão é um cofre de arquivos sintéticos. O titular entra com sua conta para enviar e baixar documentos. O administrador usa um certificado pessoal para acessar uma área separada. O projeto permite demonstrar no laboratório o que acontece quando uma dessas proteções falha.
+Um cofre digital acadêmico que demonstra segurança em diferentes camadas. Usuários cadastrados enviam e recuperam arquivos fictícios; a administração exige uma identidade digital reconhecida pelo servidor. O projeto utiliza uma PKI própria, conexão HTTPS, autenticação por senha, sessão autenticada e cifragem de arquivos em repouso.
 
-**Situação em 10/12/2026.** O ciclo defensivo foi documentado sobre `ba98af0`, cujo pai é o checkpoint seguro `20dea3f`. A preparação experimental permanece na branch `falha-01-certificado`. A Central registrou **15/15 controles defensivos aprovados** na `main`, commit `c00e083`, e na execução anterior da branch de ensaio, commit `7121e1b`. A Falha 01 tem evidência parcial. As Falhas 02–07 e os registros individuais permanecem pendentes. [Relatório final por requisito](docs/RELATORIO_FINAL.md) · [Roteiro presencial](docs/apresentacao/DEMONSTRACAO.md)
+| Aplicação | Validação | Ambiente |
+| :--- | :--- | :--- |
+| **Fluxo funcional demonstrado** | **15/15 controles defensivos** na bateria registrada em 10/12/2026 | Docker ARM64, Mac M5 |
+| Cadastro, login, cofre e logout | Commit testado: `c00e083` | Laboratório local; dados sintéticos |
+| **Rodada manual de 11/12/2026** | **7 experimentos formais ainda não integralmente comprovados** | Equipe Anthony e Letícia |
+
+> A bateria automatizada de 15/15 pertence ao commit indicado. A versão de referência da rodada manual, `1ba6d15`, incorporou esse registro. A rodada de 11/12 é uma verificação manual complementar, não uma nova bateria de 15 testes. O enunciado exige demonstrações individuais; o uso do código assistido por IA aguarda decisão acadêmica.
+
+## Demonstração visual
+
+### 01 · Acesso ao sistema
+
+O Safari exibiu HTTP 400. O log fornecido por Anthony registrou o erro 12 do OpenSSL, que identifica a expiração das CRLs. Após renovar as listas, Anthony voltou a visualizar o login.
+
+![Safari com HTTP 400 antes da renovação](evidencias/testes/2026-12-11/capturas/01-erro-crl-expirada.png)
+
+
+<img src="evidencias/testes/2026-12-11/capturas/02-login-restaurado.png" alt="Tela de login no Safari após renovação das CRLs" width="850">
+
+*Login no Safari após a recuperação da infraestrutura de revogação.*
+
+### 02 · Administração protegida por certificado
+
+<img src="evidencias/testes/2026-12-11/capturas/04-administracao-mtls.png" alt="Área administrativa autenticada por certificado" width="850">
+
+A tabela reproduz as respostas de terminal fornecidas por Anthony. A captura mostra o acesso administrativo no Safari.
+
+| Identidade apresentada | Resposta observada | Decisão |
+| :--- | :---: | :--- |
+| Nenhum certificado | HTTP **403** | Acesso negado |
+| Anthony Admin | HTTP **200** | Acesso permitido |
+| Cliente descartável revogado | HTTP **400** | Acesso negado; erro OpenSSL 23 no log |
+
+### 03 · Cofre de arquivos
+
+<table>
+<tr><td width="50%"><strong>Sessão autenticada</strong><br><img src="evidencias/testes/2026-12-11/capturas/05-cofre-autenticado.png" alt="Cofre autenticado antes do upload"></td><td width="50%"><strong>Upload realizado</strong><br><img src="evidencias/testes/2026-12-11/capturas/06-upload-cifrado.png" alt="Arquivo recebido e cifrado"></td></tr>
+</table>
+
+O arquivo sintético `teste-cofre.txt`, de 50 bytes, foi enviado e recuperado. A comparação do SHA-256 confirmou a igualdade do conteúdo original e do download.
+
+<img src="evidencias/testes/2026-12-11/capturas/07-integridade-sha256.png" alt="Comparação dos hashes SHA-256" width="100%">
+
+A comparação comprova a recuperação dos mesmos bytes. As verificações de cifragem em repouso estão no caderno da Etapa 08.
+
+![Saída do Compose durante o reinício do serviço app](evidencias/testes/2026-12-11/capturas/08-reinicio-flask.png)
+
+O Compose mostra o contêiner em reinício. Segundo Anthony, a captura seguinte foi feita após atualizar o navegador. O arquivo continuou listado. O logout foi confirmado pelo operador, sem captura específica.
+
+<img src="evidencias/testes/2026-12-11/capturas/09-persistencia-cofre.png" alt="Cofre após reinício, arquivo ainda disponível" width="850">
+
+> Os prints do Brave foram mantidos com o aviso “Não seguro” visível. Eles comprovam os fluxos da aplicação, mas não comprovam a confiança TLS do Brave. O Safari exibiu a área administrativa; a confiança do Brave deve ser verificada antes de utilizá-lo na apresentação. Nenhum dado real foi utilizado.
+
+### 04 · Central de Testes
+
+<img src="evidencias/testes/2026-12-11/capturas/03-central-de-testes.png" alt="Central com resultados históricos e pendências" width="850">
+
+Menu em português, consulta dos sete temas de segurança e histórico dos resultados. O painel diferencia os resultados de execuções anteriores dos registros do commit atual.
+
+## Resultados da validação
+
+Em 11/12, as saídas fornecidas por Anthony registraram HTTP 200 na página pública e nos dois pontos de distribuição das CRLs. O cabeçalho HSTS exibiu `max-age=15552000` (180 dias). As capturas documentam a sessão, o envio e a comparação dos hashes. Anthony relatou o cadastro e o logout. [Registro completo, transcrições e limitações](evidencias/testes/2026-12-11/README.md)
+
+**Histórico de 10/12/2026.** O ciclo defensivo foi documentado sobre `ba98af0`, cujo pai é o checkpoint seguro `20dea3f`. A preparação experimental permanece na branch `falha-01-certificado`. A Central registrou **15/15 controles defensivos aprovados** na `main`, commit `c00e083`, e na execução anterior da branch de ensaio, commit `7121e1b`. A Falha 01 tem evidência parcial. As Falhas 02–07 e os registros individuais permanecem pendentes. [Relatório final por requisito](docs/RELATORIO_FINAL.md) · [Roteiro presencial](docs/apresentacao/DEMONSTRACAO.md)
 
 ## Arquitetura e identidade
 
@@ -121,3 +191,16 @@ Em ARM64, a dupla tem um conjunto de **12 combinações com 20 amostras por comb
 ## Limitações e autoria
 
 Os resultados descrevem o ambiente e o horário registrados. O scanner apontou serial curto e testes de retomada inconclusivos. O material privado fica sob guarda do laboratório. As entradas pessoais de Anthony e Letícia, a arguição e a decisão do professor sobre incorporar código assistido por IA seguem pendentes. A declaração identifica os pedidos feitos, os trechos de referência e os erros encontrados na revisão. [Auditoria](docs/AUDITORIA.md) · [Uso de IA](docs/USO_DE_IA.md)
+
+## Documentação
+
+- [Relatório final](docs/RELATORIO_FINAL.md)
+- [Roteiro de demonstração](docs/apresentacao/DEMONSTRACAO.md)
+- [Matriz de conformidade](docs/MATRIZ_CONFORMIDADE.md)
+- [Caderno de laboratório](caderno/)
+- [Declaração de uso de IA](docs/USO_DE_IA.md)
+- [Evidências manuais de 11/12/2026](evidencias/testes/2026-12-11/README.md)
+
+---
+
+<div align="center"><strong>Projeto acadêmico — IFMT</strong><br>Anthony e Letícia · Ficha 03<br>Ambiente local e dados exclusivamente fictícios.</div>

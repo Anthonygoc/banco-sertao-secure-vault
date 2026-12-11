@@ -60,3 +60,7 @@
 ### Revisão automática de 10/12/2026
 
 Atributos, expiração, CSRF, assinatura e logout passaram nos testes automáticos. [Auditoria consolidada](../docs/AUDITORIA.md)
+
+## Rodada manual de 11/12/2026
+
+O cofre exibiu sessão autenticada. Anthony confirmou o logout por relato, sem captura específica ou reteste documentado da rota protegida nesta rodada. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

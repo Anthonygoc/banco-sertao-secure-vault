@@ -60,3 +60,7 @@
 ### Revisão automática de 10/12/2026
 
 Isolamento, integridade e download após reinício real do contêiner Flask passaram. [Auditoria consolidada](../docs/AUDITORIA.md)
+
+## Rodada manual de 11/12/2026
+
+O cofre passou de zero para um arquivo de 50 bytes. Os hashes SHA-256 coincidiram antes do reinício. A captura posterior mostra o arquivo listado. A prova de recuperação íntegra complementa as verificações anteriores de cifragem em repouso. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)

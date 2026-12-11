@@ -176,3 +176,7 @@ Em outro terminal macOS, na raiz do projeto, executar o bloco. O curl resolve o 
 ```
 
 Esperar HTTP 200 nas duas URLs e comparação idêntica. Cada integrante registra horários, números das listas, serial revogado, erro 23 e aceitação nominal de Anthony e Letícia. Atualizar README, STATUS, matriz, diagrama e declaração de IA com o que foi efetivamente observado. O teste de /admin pertence à Etapa 5.
+
+## Rodada manual de 11/12/2026
+
+As transcrições de Anthony registram o erro 12 de CRL expirada, a renovação das duas listas, assinaturas válidas e HTTP 200 nos dois pontos de distribuição. [Registro manual de Anthony, 11/12/2026](../evidencias/testes/2026-12-11/README.md)
